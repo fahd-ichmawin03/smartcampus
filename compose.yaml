@@ -3,7 +3,11 @@ services:
     build: .
     image: smartcampus:1.0
     environment:
-      DATABASE_URL: "postgresql://smartcampus:smartcampus_tp@db:5432/smartcampus"
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: smartcampus
+      POSTGRES_USER: smartcampus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définissez POSTGRES_PASSWORD}
     ports:
       - "8080:8080"
     depends_on:
@@ -25,7 +29,7 @@ services:
     environment:
       POSTGRES_DB: smartcampus
       POSTGRES_USER: smartcampus
-      POSTGRES_PASSWORD: smartcampus_tp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définissez POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

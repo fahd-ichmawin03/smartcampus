@@ -24,9 +24,6 @@ spec:
                 name: smartcampus-config
             - secretRef:
                 name: smartcampus-secret
-          env:
-            - name: DATABASE_URL
-              value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):$(POSTGRES_PORT)/$(POSTGRES_DB)"
           readinessProbe:
             httpGet:
               path: /api/database-check
