@@ -12,35 +12,19 @@ pipeline {
                     set -e
                     python3 -m venv .venv
                     . .venv/bin/activate
-                    python -m pip install -r backend/requirements.txt
-                    python -m py_compile backend/main.py
+                    python -m pip install -r backend/requirements-test.txt
+                    python -m compileall -q backend
                 '''
             }
         }
 
         stage('Tests de connexion') {
             steps {
-                sh '''#!/bin/sh
-set -e
-. .venv/bin/activate
-
-python - <<'PY'
-from fastapi import HTTPException
-from backend.main import UserLogin, login
-
-result = login(UserLogin(email="admin@smartcampus.ma", password="password123"))
-assert result["status"] == "success"
-
-try:
-    login(UserLogin(email="admin@smartcampus.ma", password="incorrect"))
-except HTTPException as error:
-    assert error.status_code == 401
-else:
-    raise AssertionError("La connexion incorrecte aurait dû être refusée")
-
-print("Tests de connexion réussis")
-PY
-'''
+                sh '''
+                    set -e
+                    . .venv/bin/activate
+                    python -m unittest discover -s tests -v
+                '''
             }
         }
 

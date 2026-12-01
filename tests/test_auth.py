@@ -1,0 +1,168 @@
+import os
+import secrets
+import sys
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
+
+import psycopg
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
+
+from backend.auth import INVALID_CREDENTIALS, SESSION_SECONDS, hash_password, password_matches, router
+from backend.database import DatabaseNotConfigured, connect
+from backend.main import app
+from backend.manage_auth import init_db, main as manage_auth
+
+
+class AuthTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+        self.addCleanup(self.client.close)
+
+    def test_password_hashes_are_salted(self):
+        password = secrets.token_urlsafe()
+        first = hash_password(password)
+        second = hash_password(password)
+        self.assertNotEqual(first, second)
+        self.assertTrue(password_matches(password, first))
+        self.assertFalse(password_matches(secrets.token_urlsafe(), first))
+
+    def test_invalid_body_and_missing_token(self):
+        self.assertEqual(self.client.post("/api/login", json={"email": "test@example.org"}).status_code, 422)
+        invalid_password = secrets.token_urlsafe() * 30
+        response = self.client.post("/api/login", json={"email": "test@example.org", "password": invalid_password})
+        self.assertEqual(response.status_code, 422)
+        self.assertNotIn(invalid_password, response.text)
+        self.assertEqual(self.client.get("/api/me").status_code, 401)
+        self.assertEqual(self.client.post("/api/logout").status_code, 401)
+
+    def test_database_errors(self):
+        payload = {"email": "test@example.org", "password": secrets.token_urlsafe()}
+        for error in (DatabaseNotConfigured, psycopg.OperationalError):
+            with (
+                self.subTest(error=error),
+                patch("backend.auth.connect", side_effect=error),
+                patch("backend.main.connect", side_effect=error),
+            ):
+                self.assertEqual(self.client.post("/api/login", json=payload).status_code, 503)
+                headers = {"Authorization": "Bearer test-token"}
+                self.assertEqual(self.client.get("/api/me", headers=headers).status_code, 503)
+                self.assertEqual(self.client.post("/api/logout", headers=headers).status_code, 503)
+                self.assertEqual(self.client.get("/api/database-check").status_code, 503)
+
+
+@unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "TEST_DATABASE_URL requis")
+class PostgresAuthTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        url = os.environ["TEST_DATABASE_URL"]
+        schema = f"auth_test_{secrets.token_hex(8)}"
+
+        def change_schema(statement):
+            with psycopg.connect(url, connect_timeout=5) as db:
+                db.execute(sql.SQL(statement).format(sql.Identifier(schema)))
+
+        change_schema("CREATE SCHEMA {}")
+        cls.addClassCleanup(change_schema, "DROP SCHEMA {} CASCADE")
+        test_url = make_conninfo(url, options=f"-c search_path={schema}")
+        env = patch.dict(os.environ, DATABASE_URL=test_url)
+        env.start()
+        cls.addClassCleanup(env.stop)
+        init_db()
+        init_db()
+
+    def setUp(self):
+        self.email = f"{secrets.token_hex(8)}@example.org"
+        self.password = secrets.token_urlsafe()
+        self.client = TestClient(app)
+        self.addCleanup(self.client.close)
+        with connect() as db:
+            db.execute(
+                "INSERT INTO auth_users (email, password_hash) VALUES (%s, %s)",
+                (self.email, hash_password(self.password)),
+            )
+
+    def login(self, password=None, email=None):
+        return self.client.post(
+            "/api/login", json={"email": email or self.email, "password": password or self.password}
+        )
+
+    def test_valid_login_and_logout_across_clients(self):
+        login = self.login(email=f" {self.email.upper()} ")
+        self.assertEqual(login.status_code, 200, login.text)
+        self.assertEqual(login.json()["expires_in"], SESSION_SECONDS)
+        headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        other_app = FastAPI()
+        other_app.include_router(router)
+        with TestClient(other_app) as other_client:
+            self.assertEqual(other_client.get("/api/me", headers=headers).json()["email"], self.email)
+            logout = other_client.post("/api/logout", headers=headers)
+        self.assertEqual(logout.status_code, 204)
+        self.assertEqual(logout.content, b"")
+        self.assertEqual(self.client.get("/api/me", headers=headers).status_code, 401)
+        self.assertEqual(self.client.post("/api/logout", headers=headers).status_code, 204)
+
+    def test_three_consecutive_failures_and_reset(self):
+        wrong = secrets.token_urlsafe()
+
+        def assert_events(expected):
+            with connect() as db:
+                rows = db.execute(
+                    "SELECT event_type FROM auth_security_events WHERE email = %s", (self.email,)
+                ).fetchall()
+            self.assertEqual(rows, [("three_consecutive_login_failures",)] * expected)
+
+        self.assertEqual(self.login(wrong).json()["detail"], INVALID_CREDENTIALS)
+        self.assertEqual(self.login(wrong).status_code, 401)
+        assert_events(0)
+        self.assertEqual(self.login().status_code, 200)
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            responses = list(pool.map(self.login, [wrong] * 3))
+        self.assertEqual([response.status_code for response in responses], [401] * 3)
+        assert_events(1)
+        self.assertEqual(self.login(wrong).status_code, 401)
+        assert_events(1)
+
+    def test_expired_session_and_inactive_or_unknown_account(self):
+        token = self.login().json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        with connect() as db:
+            db.execute(
+                """UPDATE auth_sessions SET expires_at = now()
+                   WHERE user_id = (SELECT id FROM auth_users WHERE email = %s)""",
+                (self.email,),
+            )
+        self.assertEqual(self.client.get("/api/me", headers=headers).status_code, 401)
+
+        active_token = self.login().json()["access_token"]
+        with connect() as db:
+            db.execute("UPDATE auth_users SET is_active = false WHERE email = %s", (self.email,))
+        self.assertEqual(
+            self.client.get("/api/me", headers={"Authorization": f"Bearer {active_token}"}).status_code,
+            401,
+        )
+        for email in (self.email, "unknown@example.org"):
+            response = self.login(email=email)
+            self.assertEqual(response.status_code, 401)
+            self.assertEqual(response.json()["detail"], INVALID_CREDENTIALS)
+
+    def test_database_check_is_preserved(self):
+        response = self.client.get("/api/database-check")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "success")
+        self.assertTrue(response.json()["database"])
+
+    def test_create_user_command(self):
+        email = f"{secrets.token_hex(8)}@example.org"
+        with (
+            patch.object(sys, "argv", ["manage_auth", "create-user", email.upper()]),
+            patch("backend.manage_auth.getpass", return_value=self.password),
+        ):
+            manage_auth()
+            with self.assertRaises(SystemExit) as duplicate:
+                manage_auth()
+        self.assertEqual(duplicate.exception.code, 1)
+        self.assertEqual(self.login(email=email).status_code, 200)
