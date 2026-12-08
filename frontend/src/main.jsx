@@ -93,6 +93,8 @@ function App() {
     }
   }
 
+  const profile = window.location.pathname === '/profil'
+
   return (
     <>
       <header><span className="mark" aria-hidden="true">S</span>SmartCampus
@@ -102,13 +104,16 @@ function App() {
         <Accounts token={sessionStorage.getItem(sessionKey)} />
       ) : <main>
         <section aria-labelledby="heading">
-          <h1 id="heading">{user ? 'Mon espace' : 'Connexion'}</h1>
+          <h1 id="heading">{user ? (profile ? 'Mon profil' : 'Mon espace') : 'Connexion'}</h1>
           {user ? (
             <>
+              {profile ? <>
               <dl>
                 <dt>E-mail</dt><dd>{user.email}</dd>
                 <dt>Rôle</dt><dd>{user.role}</dd>
               </dl>
+              <p><a href="/">Retour à mon espace</a></p>
+              </> : <p><a href="/profil">Mon profil</a></p>}
               <button onClick={logout} disabled={busy}>Se déconnecter</button>
             </>
           ) : sessionStorage.getItem(sessionKey) ? (
