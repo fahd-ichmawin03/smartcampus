@@ -24,6 +24,8 @@ app.add_middleware(
 async def validation_error(request: Request, error: RequestValidationError):
     if request.url.path == "/api/login":
         return JSONResponse(status_code=422, content={"detail": "E-mail ou mot de passe manquant ou invalide"})
+    if request.url.path == "/api/admin/accounts" and request.method == "POST":
+        return JSONResponse(status_code=422, content={"detail": "Vérifiez l’e-mail, le rôle et le mot de passe (12 à 1024 caractères)."})
     return await request_validation_exception_handler(request, error)
 
 
