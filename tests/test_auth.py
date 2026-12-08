@@ -6,15 +6,25 @@ from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
-from backend.auth import INVALID_CREDENTIALS, SESSION_SECONDS, hash_password, password_matches, router
+from backend.auth import (
+    INVALID_CREDENTIALS, SESSION_SECONDS, hash_password, password_matches, require_admin, router,
+)
 from backend.database import DatabaseNotConfigured, connect
 from backend.main import app
 from backend.manage_auth import init_db, main as manage_auth
+
+
+admin_test_app = FastAPI()
+
+
+@admin_test_app.get("/admin", dependencies=[Depends(require_admin)])
+def admin_operation():
+    return {"ok": True}
 
 
 class AuthTests(unittest.TestCase):
@@ -39,6 +49,10 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/me").status_code, 401)
         self.assertEqual(self.client.post("/api/logout").status_code, 401)
 
+    def test_admin_requires_session(self):
+        with TestClient(admin_test_app) as client:
+            self.assertEqual(client.get("/admin").status_code, 401)
+
     def test_database_errors(self):
         payload = {"email": "test@example.org", "password": secrets.token_urlsafe()}
         for error in (DatabaseNotConfigured, psycopg.OperationalError):
@@ -55,7 +69,7 @@ class AuthTests(unittest.TestCase):
 
 
 @unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "TEST_DATABASE_URL requis")
-class PostgresAuthTests(unittest.TestCase):
+class IsolatedPostgresTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         url = os.environ["TEST_DATABASE_URL"]
@@ -71,7 +85,38 @@ class PostgresAuthTests(unittest.TestCase):
         env = patch.dict(os.environ, DATABASE_URL=test_url)
         env.start()
         cls.addClassCleanup(env.stop)
+
+
+class MigrationTests(IsolatedPostgresTests):
+    def test_existing_user_can_login_after_migration(self):
+        email = "existing@example.org"
+        password = secrets.token_urlsafe()
+        digest = hash_password(password)
+        with connect() as db:
+            db.execute("""CREATE TABLE auth_users (
+                id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                email text NOT NULL UNIQUE, password_hash text NOT NULL,
+                is_active boolean NOT NULL DEFAULT true)""")
+            user_id, = db.execute(
+                "INSERT INTO auth_users (email, password_hash) VALUES (%s, %s) RETURNING id",
+                (email, digest),
+            ).fetchone()
         init_db()
+        init_db()
+        with connect() as db:
+            self.assertEqual(
+                db.execute("SELECT id, password_hash, role FROM auth_users").fetchall(),
+                [(user_id, digest, "Étudiant")],
+            )
+        with TestClient(app) as client:
+            response = client.post("/api/login", json={"email": email, "password": password})
+            self.assertEqual(response.status_code, 200, response.text)
+
+
+class PostgresAuthTests(IsolatedPostgresTests):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
         init_db()
 
     def setUp(self):
@@ -155,6 +200,41 @@ class PostgresAuthTests(unittest.TestCase):
         self.assertEqual(response.json()["status"], "success")
         self.assertTrue(response.json()["database"])
 
+    def test_admin_checks_current_database_role(self):
+        headers = {"Authorization": f"Bearer {self.login().json()['access_token']}"}
+        with TestClient(admin_test_app) as client:
+            self.assertEqual(client.get("/admin", headers={"Authorization": "Bearer invalid"}).status_code, 401)
+            for role, expected in (("Administrateur", 200), ("Agent administratif", 403), ("Étudiant", 403)):
+                with self.subTest(role=role):
+                    with connect() as db:
+                        db.execute("UPDATE auth_users SET role = %s WHERE email = %s", (role, self.email))
+                    self.assertEqual(self.client.get("/api/me", headers=headers).json()["role"], role)
+                    self.assertEqual(client.get("/admin?role=Administrateur", headers=headers).status_code, expected)
+            with connect() as db:
+                db.execute("UPDATE auth_users SET is_active = false WHERE email = %s", (self.email,))
+            self.assertEqual(client.get("/admin", headers=headers).status_code, 401)
+            with connect() as db:
+                db.execute("UPDATE auth_users SET is_active = true WHERE email = %s", (self.email,))
+                db.execute("""UPDATE auth_sessions SET expires_at = now()
+                              WHERE user_id = (SELECT id FROM auth_users WHERE email = %s)""", (self.email,))
+            self.assertEqual(client.get("/admin", headers=headers).status_code, 401)
+
+    def test_database_rejects_invalid_role(self):
+        for role, error in (("Inconnu", psycopg.errors.CheckViolation), (None, psycopg.errors.NotNullViolation)):
+            with self.subTest(role=role), self.assertRaises(error), connect() as db:
+                db.execute("UPDATE auth_users SET role = %s WHERE email = %s", (role, self.email))
+
+    def test_create_user_with_role(self):
+        email = f"{secrets.token_hex(8)}@example.org"
+        with (
+            patch.object(sys, "argv", ["manage_auth", "create-user", email, "--role", "Agent administratif"]),
+            patch("backend.manage_auth.getpass", return_value=self.password),
+        ):
+            manage_auth()
+        with connect() as db:
+            self.assertEqual(db.execute("SELECT role FROM auth_users WHERE email = %s", (email,)).fetchone(),
+                             ("Agent administratif",))
+
     def test_create_user_command(self):
         email = f"{secrets.token_hex(8)}@example.org"
         with (
@@ -166,3 +246,6 @@ class PostgresAuthTests(unittest.TestCase):
                 manage_auth()
         self.assertEqual(duplicate.exception.code, 1)
         self.assertEqual(self.login(email=email).status_code, 200)
+        with connect() as db:
+            self.assertEqual(db.execute("SELECT role FROM auth_users WHERE email = %s", (email,)).fetchone(),
+                             ("Étudiant",))

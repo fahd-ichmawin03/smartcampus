@@ -1,6 +1,6 @@
 # SmartCampus
 
-Projet réalisé dans le cadre du module DevOps. Le backend FastAPI expose la documentation interactive sur `/docs`. Le dépôt ne contient pas d’interface utilisateur.
+Projet réalisé dans le cadre du module DevOps. Le frontend React permet de se connecter à l’espace privé. Le backend FastAPI expose la documentation interactive sur `/docs`.
 
 ## Démarrer avec Docker Compose
 
@@ -18,12 +18,26 @@ Remove-Item Env:POSTGRES_PASSWORD
 
 `create-user` demande le mot de passe du compte deux fois, sans écho. Utiliser au moins 12 caractères. Pour toute nouvelle commande Compose, renseigner à nouveau `POSTGRES_PASSWORD` dans le terminal. Si le volume PostgreSQL existe déjà, saisir le mot de passe actuellement configuré sur le rôle. La variable d’environnement initialise uniquement un volume neuf.
 
+La commande `init-db` met aussi à jour une base du sprint 1. Les comptes existants reçoivent le rôle « Étudiant ». Pour un nouveau compte, `create-user` utilise ce même rôle par défaut. Pour choisir un rôle, ajouter par exemple `--role "Agent administratif"` ou `--role "Administrateur"` à la commande.
+
+## Lancer le frontend en développement
+
+Depuis la racine du dépôt, avec Node.js 22.12 ou ultérieur et le backend en écoute sur le port 8080, lancer dans un deuxième terminal PowerShell :
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Ouvrir [SmartCampus](http://localhost:5173). Vite transmet les appels `/api` à FastAPI sur `127.0.0.1:8080`. La commande `npm.cmd run build` produit la version compilée dans `frontend/dist/`.
+
 ## Utiliser l’API
 
 | Méthode et route | Utilisation |
 | --- | --- |
 | `POST /api/login` | Envoyer un JSON avec `email` et `password`. Une connexion réussie fournit un jeton Bearer valable huit heures. Une tentative avec des identifiants incorrects ou un compte inactif reçoit un `401`. |
-| `GET /api/me` | Envoyer `Authorization: Bearer <jeton>` pour obtenir l’identifiant et l’e-mail du compte actif. |
+| `GET /api/me` | Envoyer `Authorization: Bearer <jeton>` pour obtenir l’identifiant, l’e-mail et le rôle du compte actif. |
 | `POST /api/logout` | Envoyer le même en-tête. L’API révoque la session et renvoie `204`. Répéter la requête avec le même jeton renvoie aussi `204`. |
 | `GET /api/database-check` | Vérifier la connexion PostgreSQL et obtenir le nom de la base. |
 

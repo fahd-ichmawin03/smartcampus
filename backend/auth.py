@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import secrets
+from enum import Enum
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -13,6 +14,12 @@ router = APIRouter(prefix="/api", tags=["authentification"])
 bearer = HTTPBearer(auto_error=False)
 SESSION_SECONDS = 8 * 60 * 60
 INVALID_CREDENTIALS = "Mot de passe ou e-mail incorrect"
+
+
+class Role(str, Enum):
+    STUDENT = "Étudiant"
+    STAFF = "Agent administratif"
+    ADMIN = "Administrateur"
 
 
 def normalize_email(email: str) -> str:
@@ -126,7 +133,7 @@ def current_user(response: Response, digest: bytes = Depends(session_digest)):
     try:
         with connect() as db:
             account = db.execute(
-                """SELECT u.id, u.email FROM auth_sessions s
+                """SELECT u.id, u.email, u.role FROM auth_sessions s
                    JOIN auth_users u ON u.id = s.user_id
                    WHERE s.token_hash = %s AND s.expires_at > now() AND u.is_active""",
                 (digest,),
@@ -136,7 +143,13 @@ def current_user(response: Response, digest: bytes = Depends(session_digest)):
     if account is None:
         raise invalid_session()
     response.headers["Cache-Control"] = "no-store"
-    return {"id": account[0], "email": account[1]}
+    return {"id": account[0], "email": account[1], "role": account[2]}
+
+
+def require_admin(user: dict = Depends(current_user)):
+    if user["role"] != Role.ADMIN:
+        raise HTTPException(403, "Accès réservé aux administrateurs")
+    return user
 
 
 @router.post("/logout", status_code=204)
