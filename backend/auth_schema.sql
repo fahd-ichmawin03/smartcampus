@@ -25,3 +25,18 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
     user_id bigint NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
     expires_at timestamptz NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS request_types (
+    code text PRIMARY KEY,
+    label text NOT NULL
+);
+
+INSERT INTO request_types (code, label)
+VALUES ('attestation-scolarite', 'Attestation de scolarité')
+ON CONFLICT (code) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS agent_request_permissions (
+    agent_id bigint NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
+    request_type_code text NOT NULL REFERENCES request_types(code) ON DELETE CASCADE,
+    PRIMARY KEY (agent_id, request_type_code)
+);

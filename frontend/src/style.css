@@ -65,3 +65,7 @@ dd { margin: .25rem 0 1rem; overflow-wrap: anywhere; }
 fieldset { min-width: 0; margin: .5rem 0; padding: 1rem; border: 1px solid #cdd7d0; }
 legend { overflow-wrap: anywhere; }
 select { display: block; width: 100%; margin: .45rem 0 1rem; padding: .6rem; font: inherit; color: inherit; }
+
+.request-permission { display: flex; align-items: center; gap: .5rem; }
+.request-permission input { width: 1rem; min-height: 1rem; margin: 0; accent-color: #194d44; }
+.request-permission + .request-permission { margin-top: .75rem; }

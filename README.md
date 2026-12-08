@@ -43,6 +43,10 @@ Ouvrir [SmartCampus](http://localhost:5173). Vite transmet les appels `/api` à 
 
 Les mots de passe sont hachés avec scrypt et un sel aléatoire. PostgreSQL conserve l’empreinte des jetons et enregistre un événement dans `auth_security_events` au troisième échec consécutif pour un e-mail. Une connexion réussie remet le compteur à zéro.
 
+## Gérer les habilitations des agents
+
+Après la mise à jour, exécuter `python -m backend.manage_auth init-db` sur la base de l’application pour créer le catalogue des types de demandes et les habilitations. Dans **Gestion des comptes**, l’administrateur coche ou décoche un type de demande pour un agent administratif. Chaque changement est enregistré immédiatement. Un changement de rôle qui retire le rôle d’agent administratif supprime ses habilitations. Le traitement des demandes relève du sprint 3.
+
 ## Déployer sur Minikube
 
 Ces commandes supposent un cluster Minikube démarré et utilisent son espace de noms courant. Si `smartcampus-secret` existe déjà avec le mot de passe du rôle PostgreSQL, passer directement à la construction de l’image.
