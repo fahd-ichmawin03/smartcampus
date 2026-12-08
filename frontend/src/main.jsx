@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
+import Accounts from './Accounts'
 
 const sessionKey = 'smartcampus.session'
 const unavailable = 'Le service de connexion est indisponible. Réessayez dans un instant.'
@@ -94,8 +95,12 @@ function App() {
 
   return (
     <>
-      <header><span className="mark" aria-hidden="true">S</span>SmartCampus</header>
-      <main>
+      <header><span className="mark" aria-hidden="true">S</span>SmartCampus
+        {user?.role === 'Administrateur' && <a style={{ color: 'inherit' }} href="/admin/comptes">Gestion des comptes</a>}
+      </header>
+      {user?.role === 'Administrateur' && window.location.pathname === '/admin/comptes' ? (
+        <Accounts token={sessionStorage.getItem(sessionKey)} />
+      ) : <main>
         <section aria-labelledby="heading">
           <h1 id="heading">{user ? 'Mon espace' : 'Connexion'}</h1>
           {user ? (
@@ -120,7 +125,7 @@ function App() {
           )}
           {message && <p className="error" role="alert">{message}</p>}
         </section>
-      </main>
+      </main>}
     </>
   )
 }

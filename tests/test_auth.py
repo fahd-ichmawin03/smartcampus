@@ -219,6 +219,39 @@ class PostgresAuthTests(IsolatedPostgresTests):
                               WHERE user_id = (SELECT id FROM auth_users WHERE email = %s)""", (self.email,))
             self.assertEqual(client.get("/admin", headers=headers).status_code, 401)
 
+    def test_admin_account_lifecycle(self):
+        base = "/api/admin/accounts"
+        email = f"{secrets.token_hex(8)}@example.org"
+        data = {"email": email, "password": self.password, "role": "Étudiant"}
+        def session(email):
+            return {"Authorization": "Bearer " + self.login(email=email).json()["access_token"]}
+
+        admin = session(self.email)
+        self.assertEqual(self.client.post(base, json=data, headers=admin).status_code, 403)
+        self.assertEqual(self.client.get(base).status_code, 401)
+        with connect() as db:
+            db.execute("UPDATE auth_users SET role = 'Administrateur' WHERE email = %s", (self.email,))
+        created = self.client.post(base, json=data, headers=admin)
+        self.assertEqual(created.status_code, 201, created.text)
+        path = f"{base}/{created.json()['id']}"
+        duplicate = self.client.post(base, json=dict(data, email=email.upper()), headers=admin)
+        self.assertEqual(duplicate.status_code, 409)
+        self.assertIn(email, [u["email"] for u in self.client.get(base, headers=admin).json()])
+        invalid = self.client.post(base, json=dict(data, role="inconnu"), headers=admin)
+        self.assertEqual(invalid.status_code, 422)
+        self.assertNotIn(self.password, invalid.text)
+        for role, active in [("Agent administratif", True), ("Agent administratif", False)]:
+            sessions = [session(email), session(email)]
+            update = {"role": role, "is_active": active}
+            self.assertEqual(self.client.put(path, headers=sessions[0], json=update).status_code, 403)
+            self.assertEqual(self.client.put(path, headers=admin, json=update).status_code, 204)
+            for headers in sessions:
+                self.assertEqual(self.client.get("/api/me", headers=headers).status_code, 401)
+        self.assertEqual(self.login(email=email).status_code, 401)
+        self.assertEqual(self.client.put(path, headers=admin, json=dict(update, is_active=True)).status_code, 204)
+        self.assertEqual(self.login(email=email).status_code, 200)
+        self.assertEqual(self.client.get("/api/me", headers=sessions[0]).status_code, 401)
+
     def test_database_rejects_invalid_role(self):
         for role, error in (("Inconnu", psycopg.errors.CheckViolation), (None, psycopg.errors.NotNullViolation)):
             with self.subTest(role=role), self.assertRaises(error), connect() as db:

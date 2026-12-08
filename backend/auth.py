@@ -6,7 +6,7 @@ from enum import Enum
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator
 
 from .database import DatabaseNotConfigured, connect
 
@@ -94,7 +94,7 @@ def login(user: UserLogin, response: Response):
                 (email,),
             ).fetchone()
             account = db.execute(
-                "SELECT id, password_hash, is_active FROM auth_users WHERE email = %s",
+                "SELECT id, password_hash, is_active FROM auth_users WHERE email = %s FOR SHARE",
                 (email,),
             ).fetchone()
             matches = password_matches(user.password, account[1] if account else DUMMY_HASH)
@@ -157,5 +157,71 @@ def logout(digest: bytes = Depends(session_digest)):
     try:
         with connect() as db:
             db.execute("DELETE FROM auth_sessions WHERE token_hash = %s", (digest,))
+    except (DatabaseNotConfigured, psycopg.Error):
+        raise unavailable() from None
+
+
+class NewAccount(BaseModel):
+    email: str = Field(max_length=254)
+    role: Role
+    password: SecretStr = Field(min_length=12, max_length=1024)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def validate_email(cls, value):
+        if not isinstance(value, str):
+            raise ValueError("Adresse e-mail invalide")
+        email = normalize_email(value)
+        local, separator, domain = email.partition("@")
+        if not (local and separator and domain) or "@" in domain or any(c.isspace() or ord(c) < 32 for c in email):
+            raise ValueError("Adresse e-mail invalide")
+        return email
+
+
+class AccountUpdate(BaseModel):
+    role: Role
+    is_active: bool
+
+
+@router.get("/admin/accounts", dependencies=[Depends(require_admin)])
+def list_accounts(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        with connect() as db:
+            rows = db.execute("SELECT id, email, role, is_active FROM auth_users ORDER BY email").fetchall()
+    except (DatabaseNotConfigured, psycopg.Error):
+        raise unavailable() from None
+    return [dict(id=i, email=email, role=role, is_active=active) for i, email, role, active in rows]
+
+
+@router.post("/admin/accounts", status_code=201, dependencies=[Depends(require_admin)])
+def create_account(account: NewAccount):
+    try:
+        with connect() as db:
+            user_id, = db.execute(
+                "INSERT INTO auth_users (email, password_hash, role) VALUES (%s, %s, %s) RETURNING id",
+                (account.email, hash_password(account.password.get_secret_value()), account.role.value),
+            ).fetchone()
+    except psycopg.errors.UniqueViolation:
+        raise HTTPException(409, "Cette adresse e-mail est déjà utilisée.") from None
+    except (DatabaseNotConfigured, psycopg.Error):
+        raise unavailable() from None
+    return {"id": user_id}
+
+
+@router.put("/admin/accounts/{account_id}", status_code=204, dependencies=[Depends(require_admin)])
+def update_account(account_id: int, change: AccountUpdate):
+    try:
+        with connect() as db:
+            previous = db.execute(
+                "SELECT role, is_active FROM auth_users WHERE id = %s FOR UPDATE", (account_id,)
+            ).fetchone()
+            if previous is None:
+                raise HTTPException(404, "Compte introuvable.")
+            role, active = previous
+            db.execute("UPDATE auth_users SET role = %s, is_active = %s WHERE id = %s",
+                       (change.role.value, change.is_active, account_id))
+            if role != change.role or (active and not change.is_active):
+                db.execute("DELETE FROM auth_sessions WHERE user_id = %s", (account_id,))
     except (DatabaseNotConfigured, psycopg.Error):
         raise unavailable() from None
