@@ -4,7 +4,7 @@ from pathlib import Path
 
 import psycopg
 
-from .auth import hash_password, normalize_email
+from .auth import Role, hash_password, normalize_email
 from .database import DatabaseNotConfigured, connect
 
 
@@ -19,7 +19,9 @@ def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init-db")
-    commands.add_parser("create-user").add_argument("email")
+    create_user = commands.add_parser("create-user")
+    create_user.add_argument("email")
+    create_user.add_argument("--role", choices=[role.value for role in Role], default=Role.STUDENT.value)
     args = parser.parse_args()
     try:
         if args.command == "init-db":
@@ -34,8 +36,8 @@ def main():
             parser.error("Adresse e-mail invalide.")
         with connect() as db:
             db.execute(
-                "INSERT INTO auth_users (email, password_hash) VALUES (%s, %s)",
-                (email, hash_password(password)),
+                "INSERT INTO auth_users (email, password_hash, role) VALUES (%s, %s, %s)",
+                (email, hash_password(password), args.role),
             )
     except psycopg.errors.UniqueViolation:
         parser.exit(1, "Un compte existe déjà pour cet e-mail.\n")

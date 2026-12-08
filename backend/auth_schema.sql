@@ -5,6 +5,9 @@ CREATE TABLE IF NOT EXISTS auth_users (
     is_active boolean NOT NULL DEFAULT true
 );
 
+ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'Étudiant'
+    CHECK (role IN ('Étudiant', 'Agent administratif', 'Administrateur'));
+
 CREATE TABLE IF NOT EXISTS auth_login_attempts (
     email text PRIMARY KEY,
     failures bigint NOT NULL DEFAULT 0 CHECK (failures >= 0)
