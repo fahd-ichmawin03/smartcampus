@@ -150,6 +150,24 @@ class PostgresAuthTests(IsolatedPostgresTests):
         self.assertEqual(self.client.get("/api/me", headers=headers).status_code, 401)
         self.assertEqual(self.client.post("/api/logout", headers=headers).status_code, 204)
 
+    def test_profile_returns_current_account_and_requires_valid_session(self):
+        with connect() as db:
+            user_id, = db.execute(
+                "UPDATE auth_users SET role = 'Agent administratif' WHERE email = %s RETURNING id",
+                (self.email,),
+            ).fetchone()
+        token = self.login().json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        profile = self.client.get("/api/me", headers=headers)
+        self.assertEqual(profile.status_code, 200, profile.text)
+        self.assertEqual(profile.json(), {
+            "id": user_id, "email": self.email, "role": "Agent administratif",
+        })
+        self.assertEqual(profile.headers["Cache-Control"], "no-store")
+        self.assertEqual(self.client.get("/api/me").status_code, 401)
+        self.assertEqual(self.client.post("/api/logout", headers=headers).status_code, 204)
+        self.assertEqual(self.client.get("/api/me", headers=headers).status_code, 401)
+
     def test_three_consecutive_failures_and_reset(self):
         wrong = secrets.token_urlsafe()
 
@@ -251,6 +269,44 @@ class PostgresAuthTests(IsolatedPostgresTests):
         self.assertEqual(self.client.put(path, headers=admin, json=dict(update, is_active=True)).status_code, 204)
         self.assertEqual(self.login(email=email).status_code, 200)
         self.assertEqual(self.client.get("/api/me", headers=sessions[0]).status_code, 401)
+
+    def test_admin_manages_permissions_by_request_type(self):
+        code = "attestation-scolarite"
+        with connect() as db:
+            agent_id, = db.execute(
+                """INSERT INTO auth_users (email, password_hash, role)
+                   VALUES (%s, %s, 'Agent administratif') RETURNING id""",
+                (f"{secrets.token_hex(8)}@example.org", hash_password(self.password)),
+            ).fetchone()
+        headers = {"Authorization": "Bearer " + self.login().json()["access_token"]}
+        base = f"/api/admin/accounts/{agent_id}"
+        path = f"{base}/request-permissions/{code}"
+        self.assertEqual(self.client.put(path, json={"enabled": True}).status_code, 401)
+        self.assertEqual(self.client.put(path, headers=headers, json={"enabled": True}).status_code, 403)
+        with connect() as db:
+            db.execute("UPDATE auth_users SET role = 'Administrateur' WHERE email = %s", (self.email,))
+
+        types = self.client.get("/api/admin/request-types", headers=headers)
+        self.assertEqual(types.status_code, 200, types.text)
+        self.assertIn({"code": code, "label": "Attestation de scolarité"}, types.json())
+
+        def check_permissions(expected):
+            accounts = self.client.get("/api/admin/accounts", headers=headers).json()
+            agent = next(account for account in accounts if account["id"] == agent_id)
+            self.assertEqual(agent["request_permissions"], expected)
+
+        for enabled in (True, True, False, False, True):
+            response = self.client.put(path, headers=headers, json={"enabled": enabled})
+            self.assertEqual(response.status_code, 204, response.text)
+            check_permissions([code] if enabled else [])
+
+        invalid = self.client.put(base + "/request-permissions/inconnu", headers=headers, json={"enabled": True})
+        self.assertEqual(invalid.status_code, 404)
+        self.assertEqual(self.client.put(path, headers=headers, json={"enabled": "true"}).status_code, 422)
+        update = self.client.put(base, headers=headers, json={"role": "Étudiant", "is_active": True})
+        self.assertEqual(update.status_code, 204)
+        check_permissions([])
+        self.assertEqual(self.client.put(path, headers=headers, json={"enabled": True}).status_code, 409)
 
     def test_database_rejects_invalid_role(self):
         for role, error in (("Inconnu", psycopg.errors.CheckViolation), (None, psycopg.errors.NotNullViolation)):

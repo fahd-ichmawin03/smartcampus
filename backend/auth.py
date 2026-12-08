@@ -188,10 +188,18 @@ def list_accounts(response: Response):
     response.headers["Cache-Control"] = "no-store"
     try:
         with connect() as db:
-            rows = db.execute("SELECT id, email, role, is_active FROM auth_users ORDER BY email").fetchall()
+            rows = db.execute(
+                """SELECT u.id, u.email, u.role, u.is_active,
+                          ARRAY(SELECT p.request_type_code FROM agent_request_permissions p
+                                WHERE p.agent_id = u.id ORDER BY p.request_type_code)
+                   FROM auth_users u ORDER BY u.email"""
+            ).fetchall()
     except (DatabaseNotConfigured, psycopg.Error):
         raise unavailable() from None
-    return [dict(id=i, email=email, role=role, is_active=active) for i, email, role, active in rows]
+    return [
+        dict(id=i, email=email, role=role, is_active=active, request_permissions=permissions)
+        for i, email, role, active, permissions in rows
+    ]
 
 
 @router.post("/admin/accounts", status_code=201, dependencies=[Depends(require_admin)])
@@ -221,7 +229,61 @@ def update_account(account_id: int, change: AccountUpdate):
             role, active = previous
             db.execute("UPDATE auth_users SET role = %s, is_active = %s WHERE id = %s",
                        (change.role.value, change.is_active, account_id))
+            if role == Role.STAFF and change.role != Role.STAFF:
+                db.execute("DELETE FROM agent_request_permissions WHERE agent_id = %s", (account_id,))
             if role != change.role or (active and not change.is_active):
                 db.execute("DELETE FROM auth_sessions WHERE user_id = %s", (account_id,))
+    except (DatabaseNotConfigured, psycopg.Error):
+        raise unavailable() from None
+
+
+@router.get("/admin/request-types", dependencies=[Depends(require_admin)])
+def list_request_types(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        with connect() as db:
+            rows = db.execute("SELECT code, label FROM request_types ORDER BY label, code").fetchall()
+    except (DatabaseNotConfigured, psycopg.Error):
+        raise unavailable() from None
+    return [{"code": code, "label": label} for code, label in rows]
+
+
+class PermissionUpdate(BaseModel):
+    enabled: bool = Field(strict=True)
+
+
+@router.put(
+    "/admin/accounts/{account_id}/request-permissions/{request_type_code}",
+    status_code=204,
+    dependencies=[Depends(require_admin)],
+)
+def update_request_permission(account_id: int, request_type_code: str, change: PermissionUpdate):
+    try:
+        with connect() as db:
+            account = db.execute(
+                "SELECT role FROM auth_users WHERE id = %s FOR UPDATE", (account_id,)
+            ).fetchone()
+            if account is None:
+                raise HTTPException(404, "Compte introuvable.")
+            if account[0] != Role.STAFF:
+                raise HTTPException(409, "Ce compte n’a pas le rôle d’agent administratif.")
+            request_type = db.execute(
+                "SELECT code FROM request_types WHERE code = %s FOR KEY SHARE", (request_type_code,)
+            ).fetchone()
+            if request_type is None:
+                raise HTTPException(404, "Type de demande introuvable.")
+
+            if change.enabled:
+                db.execute(
+                    """INSERT INTO agent_request_permissions (agent_id, request_type_code)
+                       VALUES (%s, %s) ON CONFLICT DO NOTHING""",
+                    (account_id, request_type_code),
+                )
+            else:
+                db.execute(
+                    """DELETE FROM agent_request_permissions
+                       WHERE agent_id = %s AND request_type_code = %s""",
+                    (account_id, request_type_code),
+                )
     except (DatabaseNotConfigured, psycopg.Error):
         raise unavailable() from None
