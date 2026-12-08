@@ -93,29 +93,22 @@ function App() {
     }
   }
 
-  const profile = window.location.pathname === '/profil'
-
   return (
     <>
-      <header><span className="mark" aria-hidden="true">S</span>SmartCampus</header>
+      <header><span className="mark" aria-hidden="true">S</span>SmartCampus
+        {user?.role === 'Administrateur' && <a style={{ color: 'inherit' }} href="/admin/comptes">Gestion des comptes</a>}
+      </header>
       {user?.role === 'Administrateur' && window.location.pathname === '/admin/comptes' ? (
         <Accounts token={sessionStorage.getItem(sessionKey)} />
       ) : <main>
         <section aria-labelledby="heading">
-          <h1 id="heading">{user ? (profile ? 'Mon profil' : 'Mon espace') : 'Connexion'}</h1>
+          <h1 id="heading">{user ? 'Mon espace' : 'Connexion'}</h1>
           {user ? (
             <>
-              {profile ? <>
               <dl>
                 <dt>E-mail</dt><dd>{user.email}</dd>
                 <dt>Rôle</dt><dd>{user.role}</dd>
               </dl>
-<<<<<<< HEAD
-              {user.role === 'Administrateur' && <p><a href="/admin/comptes">Gestion des comptes</a></p>}
-=======
-              <p><a href="/">Retour à mon espace</a></p>
-              </> : <p><a href="/profil">Mon profil</a></p>}
->>>>>>> origin/feature/SCRUM-18-mon-profil
               <button onClick={logout} disabled={busy}>Se déconnecter</button>
             </>
           ) : sessionStorage.getItem(sessionKey) ? (
