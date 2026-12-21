@@ -1,6 +1,17 @@
 .env
+.env.*
+!.env.example
 .venv/
 __pycache__/
+*.pyc
+.pytest_cache/
 /.vscode/
 /frontend/node_modules/
 /frontend/dist/
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfplan
+*.tfvars
+*.tfvars.json
