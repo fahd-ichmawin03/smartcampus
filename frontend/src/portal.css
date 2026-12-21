@@ -1,0 +1,81 @@
+.portal {
+  display: block;
+  width: min(100%, 68rem);
+  margin: auto;
+  padding: 1.5rem clamp(1rem, 4vw, 2rem) 4rem;
+  overflow-wrap: anywhere;
+}
+.portal a { color: #194d44; text-underline-offset: .2em; }
+.identity, .portal nav, .actions, .row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .8rem;
+}
+.identity { font-size: .95rem; gap: 1.2rem; }
+.identity div, .row > :first-child { margin-right: auto; }
+.portal nav {
+  margin: 1.5rem 0 2rem;
+  gap: 0;
+  border-bottom: 1px solid #c4cfc6;
+}
+.portal nav a {
+  font-weight: 600;
+  padding: .8rem 1rem;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+.portal nav a[aria-current], .portal nav a:hover { border-color: #194d44; background: #e6ede1; }
+.portal h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); }
+.portal h2 { margin: 0 0 .75rem; font-size: 1.25rem; }
+.portal h3 { margin: .75rem 0; }
+.portal button { width: fit-content; min-height: 2.5rem; padding: .55rem .9rem; }
+.portal button.secondary { background: transparent; border: 1px solid #78978a; color: #194d44; }
+.portal button.secondary:hover { background: #e6ede1; }
+.portal button.danger { background: #8a3629; }
+.portal article, .panel {
+  margin: 1rem 0;
+  border: 1px solid #d5dcd3;
+  border-radius: .55rem;
+  background: #fffefa;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  min-width: 0;
+}
+.portal .unread { border-left: .3rem solid #26715d; }
+.portal .muted, .portal time { color: #52675f; font-size: .94rem; }
+.portal .copy { white-space: pre-wrap; line-height: 1.55; }
+.portal textarea {
+  display: block;
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+  width: 100%;
+  padding: .75rem;
+  margin: .45rem 0 1rem;
+  border: 1px solid #929f96;
+  border-radius: .35rem;
+}
+.portal fieldset { margin-bottom: 1rem; }
+.portal summary { cursor: pointer; font-weight: 600; }
+.portal details[open] summary { margin-bottom: 1rem; }
+.portal .badge {
+  display: inline-block;
+  padding: .3rem .65rem;
+  border-radius: .35rem;
+  color: #28503e;
+  background: #e9f1e3;
+  font-size: .9rem;
+  font-weight: 600;
+}
+.portal .badge[data-state="En attente de précision"] { color: #794310; background: #fff0ca; }
+.portal .badge[data-state="Rejetée"] { color: #822e20; background: #f9e6df; }
+.portal .timeline { padding-left: 1.35rem; line-height: 1.6; }
+.portal .timeline li { margin-bottom: .6rem; padding-left: .35rem; }
+.portal .timeline p { margin: .15rem 0; }
+.portal .row + .row, .portal .actions { margin-top: 1rem; }
+.portal .row > div { min-width: 0; }
+@media (max-width: 36rem) {
+  .portal nav a { padding: .7rem .45rem; font-size: .9rem; }
+  .identity div { width: 100%; }
+  .identity { gap: .75rem; }
+}

@@ -45,7 +45,32 @@ Les mots de passe sont hachés avec scrypt et un sel aléatoire. PostgreSQL cons
 
 ## Gérer les habilitations des agents
 
-Après la mise à jour, exécuter `python -m backend.manage_auth init-db` sur la base de l’application pour créer le catalogue des types de demandes et les habilitations. Dans **Gestion des comptes**, l’administrateur coche ou décoche un type de demande pour un agent administratif. Chaque changement est enregistré immédiatement. Un changement de rôle qui retire le rôle d’agent administratif supprime ses habilitations. Le traitement des demandes relève du sprint 3.
+Après la mise à jour, exécuter `python -m backend.manage_auth init-db` sur la base de l’application pour créer le catalogue des types de demandes et les habilitations. Dans **Gestion des comptes**, l’administrateur coche ou décoche un type de demande pour un agent administratif. Chaque changement est enregistré immédiatement. Un changement de rôle qui retire le rôle d’agent administratif supprime ses habilitations.
+
+## Mettre à jour une installation pour le Sprint 3
+
+Conserver le volume PostgreSQL et le mot de passe existants. Les commandes suivantes reconstruisent l’image et appliquent le schéma avant de démarrer la nouvelle API. Les migrations de `backend/migrations` s’exécutent par ordre de nom dans la transaction de `init-db`. Elles peuvent être rejouées et les types existants restent actifs.
+
+```powershell
+docker compose build api
+docker compose up -d db
+docker compose run --rm api python -m backend.manage_auth init-db
+docker compose up -d api
+npm.cmd --prefix frontend run dev
+```
+
+Les routes détaillées sont consultables sur [FastAPI](http://localhost:8080/docs). Ouvrir [le portail](http://localhost:5173) dans des sessions distinctes pour vérifier les droits.
+
+| Espace | Opérations |
+| --- | --- |
+| Annonces | Chaque utilisateur voit les publications destinées à son rôle. Dans **Mes annonces**, un agent crée une catégorie ou réutilise une catégorie partagée. Il peut renommer ses catégories, modifier ses annonces, publier un brouillon et archiver une annonce. La publication fixe l’audience. L’archivage est définitif. |
+| Mes demandes | L’étudiant choisit un type actif, fournit une description et obtient une référence unique. Il consulte son historique et peut répondre à une demande de précision. |
+| Traitement des demandes | L’agent habilité pour le type prend en charge la demande soumise. Il peut ensuite demander une précision, compléter le dossier ou le rejeter avec un motif. Seule la réponse de l’étudiant propriétaire remet une demande en attente dans l’état « En cours ». Les états « Complétée » et « Rejetée » sont définitifs. |
+| Notifications | Chaque destinataire consulte ses messages et les marque comme lus. Le dépôt et la réponse préviennent les agents actifs habilités. Les décisions des agents préviennent l’étudiant. La publication prévient les comptes actifs de l’audience. |
+
+Le rôle administrateur conserve la gestion des comptes et des habilitations. Il ne donne aucun droit de traitement des dossiers. Pour fermer un type aux nouveaux dépôts, passer son champ `request_types.is_active` à `false` dans PostgreSQL. Les dossiers existants restent accessibles.
+
+Les modifications d’annonce et les actions sur une demande exigent la dernière valeur de `version`. Après un conflit HTTP 409, cliquer sur **Actualiser** et relire le dossier. Chaque action, son historique et les notifications associées sont validés ensemble.
 
 ## Déployer sur Minikube
 
@@ -88,3 +113,5 @@ python -m unittest discover -s tests -v
 ```
 
 Pour inclure les tests d’intégration, définir `TEST_DATABASE_URL` dans le terminal avec la chaîne de connexion d’une base PostgreSQL de test accessible, puis relancer la commande. Le rôle doit pouvoir créer un schéma. La suite crée un schéma isolé et le supprime après les tests.
+
+Dans Jenkins, injecter `TEST_DATABASE_URL` comme variable secrète du job pour inclure les tests PostgreSQL. Sans cette variable, la suite signale les tests ignorés. Pour vérifier la compilation du portail, exécuter `npm.cmd --prefix frontend ci` puis `npm.cmd --prefix frontend run build` sur Windows.

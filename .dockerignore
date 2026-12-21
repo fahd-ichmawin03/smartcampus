@@ -1,0 +1,9 @@
+**
+!backend/
+!backend/*.py
+!backend/*.txt
+!backend/*.sql
+!backend/migrations/
+!backend/migrations/*.sql
+!backend/routes/
+!backend/routes/*.py

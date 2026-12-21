@@ -1,3 +1,6 @@
+from importlib import import_module
+from pkgutil import iter_modules
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
@@ -5,11 +8,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import psycopg
 
+from . import routes
 from .auth import router
 from .database import DatabaseNotConfigured, connect
 
 app = FastAPI()
 app.include_router(router)
+for module in iter_modules(routes.__path__, routes.__name__ + "."):
+    app.include_router(import_module(module.name).router)
 
 app.add_middleware(
     CORSMiddleware,

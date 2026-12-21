@@ -13,6 +13,8 @@ def init_db():
     with connect() as db:
         db.execute("SELECT pg_advisory_xact_lock(6214431355159042701)")
         db.execute(schema)
+        for migration in sorted(Path(__file__).with_name("migrations").glob("*.sql")):
+            db.execute(migration.read_text(encoding="utf-8"))
 
 
 def main():
