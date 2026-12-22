@@ -1,0 +1,19 @@
+$ docker network disconnect smartcampus-tp7 smartcampus-ansible-controller
+
+[exit 0]
+$ terraform apply -no-color tfplan-destroy
+docker_container.web["web1"]: Destroying... [id=e650f5b3825178cfe276ffcbff1055325aa0dc76fa1c4a3f7cc642754937e934]
+docker_container.web["web2"]: Destroying... [id=7b8e5a2c01c1e011291c39e122615ce4c0be3183643a95d2e34c46e586f99b36]
+docker_container.web["web2"]: Destruction complete after 2s
+docker_container.web["web1"]: Destruction complete after 2s
+docker_network.tp7: Destroying... [id=579b64fee8e711e379d09ef2a2c5b6e63cc85ab0342e7cbc124319954ee04d70]
+docker_image.noeud: Destroying... [id=sha256:180999ec958df6fade91a76363e4b009a063c6f845761762fd4076fe73b9defasmartcampus-noeud:tp7]
+docker_network.tp7: Destruction complete after 2s
+docker_image.noeud: Destruction complete after 3s
+
+Apply complete! Resources: 0 added, 0 changed, 4 destroyed.
+
+[exit 0]
+$ terraform state list
+
+[exit 0]

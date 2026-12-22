@@ -1,0 +1,28 @@
+$ terraform apply -no-color tfplan
+docker_network.tp7: Creating...
+docker_image.noeud: Creating...
+docker_network.tp7: Creation complete after 3s [id=579b64fee8e711e379d09ef2a2c5b6e63cc85ab0342e7cbc124319954ee04d70]
+docker_image.noeud: Still creating... [00m10s elapsed]
+docker_image.noeud: Still creating... [00m20s elapsed]
+docker_image.noeud: Still creating... [00m30s elapsed]
+docker_image.noeud: Still creating... [00m40s elapsed]
+docker_image.noeud: Still creating... [00m50s elapsed]
+docker_image.noeud: Still creating... [01m00s elapsed]
+docker_image.noeud: Creation complete after 1m2s [id=sha256:180999ec958df6fade91a76363e4b009a063c6f845761762fd4076fe73b9defasmartcampus-noeud:tp7]
+docker_container.web["web1"]: Creating...
+docker_container.web["web2"]: Creating...
+docker_container.web["web2"]: Creation complete after 4s [id=7b8e5a2c01c1e011291c39e122615ce4c0be3183643a95d2e34c46e586f99b36]
+docker_container.web["web1"]: Creation complete after 5s [id=e650f5b3825178cfe276ffcbff1055325aa0dc76fa1c4a3f7cc642754937e934]
+
+Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+inventaire = <<EOT
+[web]
+web1 ansible_host=web1 ansible_port=22
+web2 ansible_host=web2 ansible_port=22
+
+EOT
+
+[exit 0]

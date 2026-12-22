@@ -1,0 +1,22 @@
+$ docker exec -i smartcampus-ansible-controller ansible-playbook site.yml
+
+PLAY [Préparer les deux serveurs web] ******************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [web1]
+ok: [web2]
+
+TASK [Installer Nginx] *********************************************************
+changed: [web1]
+changed: [web2]
+
+TASK [Démarrer Nginx] **********************************************************
+changed: [web2]
+changed: [web1]
+
+PLAY RECAP *********************************************************************
+web1                       : ok=3    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+web2                       : ok=3    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+
+[exit 0]

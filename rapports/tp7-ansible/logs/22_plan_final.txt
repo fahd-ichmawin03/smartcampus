@@ -1,0 +1,12 @@
+$ terraform plan -no-color -detailed-exitcode
+docker_network.tp7: Refreshing state... [id=16d75c4efae3c56d74785bde828dd5bd5830af5b4d70d9ff817e15e9ab4997ab]
+docker_image.noeud: Refreshing state... [id=sha256:3d22be154321d76bf715c6926e0dc2b191a133eb2a7f6dc51789807dba52a548smartcampus-noeud:tp7]
+docker_container.web["web1"]: Refreshing state... [id=3b946cee79e6db745cf78661bbdd5bb21affa66bc071b971cd58d47ebcfe203e]
+docker_container.web["web2"]: Refreshing state... [id=2fe45c65ebe148a1bf497fd718b4cb675d562128a4611256bfd3d2edb61f3d61]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+
+[exit 0]

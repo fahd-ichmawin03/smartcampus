@@ -1,0 +1,4 @@
+[web]
+%{ for nom in machines ~}
+${nom} ansible_host=${nom} ansible_port=22
+%{ endfor ~}

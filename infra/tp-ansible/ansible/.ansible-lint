@@ -1,0 +1,6 @@
+---
+offline: true
+exclude_paths:
+  - .cache/
+  - .ansible/
+  - group_vars/web/vault.yml

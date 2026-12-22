@@ -1,0 +1,12 @@
+$ docker exec -i smartcampus-ansible-controller ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/secrets/known_hosts -i /secrets/id_ed25519 deploy@web1 "hostname; whoami; if command -v nginx; then exit 1; else echo 'Nginx absent'; fi"
+web1
+deploy
+Nginx absent
+
+[exit 0]
+$ docker exec -i smartcampus-ansible-controller ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/secrets/known_hosts -i /secrets/id_ed25519 deploy@web2 "hostname; whoami; if command -v nginx; then exit 1; else echo 'Nginx absent'; fi"
+web2
+deploy
+Nginx absent
+
+[exit 0]

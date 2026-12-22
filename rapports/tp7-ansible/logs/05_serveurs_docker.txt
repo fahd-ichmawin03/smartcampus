@@ -1,0 +1,6 @@
+$ docker ps --filter network=smartcampus-tp7 --format "table {{.Names}}	{{.Status}}	{{.Ports}}"
+NAMES     STATUS         PORTS
+web1      Up 2 seconds   127.0.0.1:2221->22/tcp, 127.0.0.1:8084->80/tcp
+web2      Up 2 seconds   127.0.0.1:2222->22/tcp, 127.0.0.1:8085->80/tcp
+
+[exit 0]

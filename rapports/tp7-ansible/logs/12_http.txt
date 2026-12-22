@@ -1,0 +1,26 @@
+$ curl.exe --noproxy * -fsSI http://127.0.0.1:8084/
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Tue, 22 Dec 2026 10:48:36 GMT
+Content-Type: text/html
+Content-Length: 615
+Last-Modified: Tue, 22 Dec 2026 10:48:31 GMT
+Connection: keep-alive
+ETag: "6b2a557f-267"
+Accept-Ranges: bytes
+
+
+[exit 0]
+$ curl.exe --noproxy * -fsSI http://127.0.0.1:8085/
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Tue, 22 Dec 2026 10:48:40 GMT
+Content-Type: text/html
+Content-Length: 615
+Last-Modified: Tue, 22 Dec 2026 10:48:31 GMT
+Connection: keep-alive
+ETag: "6b2a557f-267"
+Accept-Ranges: bytes
+
+
+[exit 0]

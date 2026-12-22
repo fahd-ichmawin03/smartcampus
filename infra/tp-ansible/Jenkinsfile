@@ -1,0 +1,72 @@
+// Agent Windows dédié, Docker Desktop et état Terraform persistants, sans autre TP7.
+pipeline {
+    agent { label 'windows-tp7' }
+    options { disableConcurrentBuilds() }
+    environment {
+        TF_INPUT = '0'
+        TF_IN_AUTOMATION = '1'
+    }
+    stages {
+        stage('Contrôleur et accès') {
+            steps {
+                dir('infra/tp-ansible') {
+                    withCredentials([
+                        sshUserPrivateKey(credentialsId: 'smartcampus-ssh', keyFileVariable: 'SSH_FILE'),
+                        file(credentialsId: 'vault-pass', variable: 'VAULT_FILE')
+                    ]) {
+                        powershell '''
+                            $ErrorActionPreference = "Stop"
+                            function Invoke-DockerChecked {
+                                docker @args
+                                if ($LASTEXITCODE) { throw "Échec Docker" }
+                            }
+                            $c = "smartcampus-ansible-controller"
+                            Invoke-DockerChecked build -t tp7-ci controller
+                            Invoke-DockerChecked create --name $c --mount "type=bind,source=$PWD,target=/work" --mount "type=volume,source=tp7-ci-secrets,target=/secrets" tp7-ci
+                            Invoke-DockerChecked cp $env:SSH_FILE "${c}:/secrets/id_ed25519"
+                            Invoke-DockerChecked cp $env:VAULT_FILE "${c}:/secrets/vault-pass"
+                            Invoke-DockerChecked start $c
+                            Start-Sleep -Seconds 2
+                            $pub = Invoke-DockerChecked exec $c ssh-keygen -y -f /secrets/id_ed25519
+                            [IO.File]::WriteAllText("$PWD/terraform/noeud/cle.pub", ($pub + [char]10), [Text.Encoding]::ASCII)
+                            Invoke-DockerChecked exec $c sh -ec "ansible-vault view group_vars/web/vault.yml > /dev/null"
+                        '''
+                    }
+                }
+            }
+        }
+        stage('Terraform') {
+            steps {
+                dir('infra/tp-ansible/terraform') {
+                    bat 'terraform init -input=false'
+                    bat 'terraform validate'
+                    bat 'terraform plan -out=tfplan'
+                    bat 'terraform show tfplan'
+                    bat '''@python -c "import json,subprocess; p=json.loads(subprocess.check_output(['terraform','show','-json','tfplan'])); assert all(x['change']['actions'] in (['create'],['no-op']) for x in p['resource_changes'])"'''
+                    bat 'terraform apply tfplan'
+                }
+            }
+        }
+        stage('Inventaire et configuration') {
+            steps {
+                dir('infra/tp-ansible') {
+                    bat 'python -B lab.py inventory'
+                    bat 'docker exec smartcampus-ansible-controller ansible-playbook site.yml --syntax-check'
+                    bat 'docker exec smartcampus-ansible-controller ansible-lint site.yml'
+                    bat 'docker exec smartcampus-ansible-controller ansible-playbook site.yml'
+                }
+            }
+        }
+    }
+    post {
+        always {
+            powershell '''
+                $c = "smartcampus-ansible-controller"
+                if ((docker inspect -f "{{.Config.Image}}" $c 2>$null) -eq "tp7-ci") {
+                    docker stop $c
+                    docker rm $c
+                }
+            '''
+        }
+    }
+}

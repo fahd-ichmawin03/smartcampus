@@ -1,0 +1,11 @@
+---
+- name: Valider la configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+  listen: Recharger Nginx
+
+- name: Appliquer la configuration
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
+  listen: Recharger Nginx

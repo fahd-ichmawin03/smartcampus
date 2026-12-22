@@ -1,0 +1,512 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,graphicx,xcolor}
+\usepackage[margin=24mm,top=26mm,bottom=25mm,headheight=16pt]{geometry}
+\definecolor{ink}{gray}{0}
+\definecolor{accent}{gray}{0}
+\definecolor{pale}{gray}{1}
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt}
+\linespread{1.13}
+\raggedright
+\makeatletter
+\def\ps@tp{\def\@oddhead{\small\color{accent}\bfseries SMARTCAMPUS\hfill MGSI\quad / \quad DEVOPS\quad / \quad TP 07}\def\@oddfoot{\small\color{ink}ENSA Khouribga\hfill Ansible\quad / \quad\thepage}}
+\makeatother
+\pagestyle{tp}
+\newcommand{\titre}[1]{\clearpage{\color{ink}\LARGE\bfseries #1\par}\vspace{2mm}{\color{accent}\hrule height 1.2pt}\vspace{3mm}}
+\newcommand{\subt}[1]{\par\vspace{2mm}{\large\bfseries\color{accent}#1\par}}
+\newcommand{\leg}[1]{{\small\color{accent}#1\par}}
+\begin{document}
+\thispagestyle{empty}
+\begin{center}
+{\Large Université Sultan Moulay Slimane\par}
+{\large École Nationale des Sciences Appliquées de Khouribga\par}
+\vspace{12mm}
+Management et Gouvernance des Systèmes d'Information\par
+Module : DevOps
+\vfill
+{\Large Rapport de TP n\textsuperscript{o}7\par}
+\vspace{6mm}
+{\huge\bfseries Configuration automatisée de\\[4pt] l'infrastructure SmartCampus\\[4pt] avec Ansible\par}
+\vfill
+Réalisé par :\par
+{\large Cherif MADANI\\ Fahd ICHMAWIN\\ Abdelatif MAHAMAT\par}
+\vfill
+Année universitaire : 2026--2027
+\end{center}
+\titre{1. Introduction et objectif du TP}
+
+Après le TP Terraform, nous savions créer des conteneurs à partir d'un fichier de configuration. Il restait une question pratique. Si nous perdons les deux serveurs, pouvons-nous retrouver le même site sans nous connecter à chacun pour refaire les réglages ?
+
+\subt{Ce que nous avons voulu vérifier}
+
+Nous avons pris deux serveurs Ubuntu vierges et confié à Ansible l'installation de Nginx. Sur chaque page, le nom de la machine permet de vérifier immédiatement quel serveur a répondu. Nous avons ensuite changé une seule variable et observé les tâches qui ont réellement modifié le système.
+
+La dernière manipulation consiste à détruire les ressources du laboratoire et à les reconstruire. Pour considérer le test réussi, il faut retrouver les deux pages, leurs en-têtes et les permissions du fichier privé. Un deuxième passage du playbook doit laisser les deux machines intactes.
+
+\subt{Périmètre}
+
+Les pages SmartCampus sont des pages statiques de démonstration. Le backend FastAPI, le frontend React et PostgreSQL restent en dehors du déploiement de ce TP. Le nom db1 sert uniquement d'exemple dans un fichier de configuration.
+
+\subt{Comment lire les preuves}
+
+Nous avons conservé les captures PowerShell et les pages du navigateur avec leurs couleurs d'origine. Les extraits numérotés proviennent des journaux d'exécution. Ils permettent notamment de comparer les premiers déploiements et les passages suivants.
+
+\titre{2. Environnement technique}
+
+Le poste fonctionne sous Windows 11 AMD64 avec un Core i5 de douzième génération et 16 Go de mémoire. Docker Desktop fournit le moteur Linux. Nous avons utilisé PowerShell pour piloter Docker et Terraform, puis exécuté les commandes Ansible dans Ubuntu 24.04.
+
+\subt{Départ depuis le dépôt du groupe}
+
+Nous avons contrôlé les modifications locales avec \texttt{git status} et récupéré la référence distante avec \texttt{git fetch origin main}. L'arbre de fichiers de notre branche correspondait à celui de main au moment du contrôle. Le dossier du TP6 contenait déjà la configuration Terraform de Fahd.
+
+Nous avons repris le verrou du provider Docker dans \texttt{infra/tp-ansible/terraform}. Ce nouveau répertoire possède son propre état. Cette séparation est particulièrement importante pour la destruction prévue à la fin du TP.
+
+\subt{Ports retenus sur le poste}
+
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll}
+\hline
+Machine & HTTP local & SSH local & SSH du contrôleur\\[4pt]\hline
+web1 & 127.0.0.1:8084 & 127.0.0.1:2221 & web1:22\\
+web2 & 127.0.0.1:8085 & 127.0.0.1:2222 & web2:22\\ \hline
+\end{tabular*}
+
+Nous avons vérifié la disponibilité des ports avant la création. La publication sur la boucle locale permet de tester les pages depuis le navigateur du poste tout en laissant le port 8081 à Jenkins.
+
+\subt{Pourquoi un contrôleur séparé ?}
+
+La distribution Ubuntu de WSL avait présenté des erreurs d'entrée-sortie. Nous avons évité de l'ouvrir ou de la réinitialiser. Docker Desktop lance le contrôleur et ses dépendances sans intervention dans cette distribution.
+
+\titre{3. Installation d'Ansible dans Docker}
+
+Le Dockerfile du contrôleur part d'Ubuntu 24.04. Nous avons installé Python 3, Ansible, Ansible-lint, le client OpenSSH et curl avec APT. Nous avons monté le dossier du TP dans \texttt{/work} et fixé le répertoire courant à \texttt{/work/ansible}.
+
+\par\centerline{\includegraphics[width=1\linewidth]{screenshots/A01_versions.png}}\par\nopagebreak\leg{\textbf{Figure 1} --- Versions d’Ansible et d’Ansible-lint dans le contrôleur.}
+
+Nous avons relevé Ansible Core 2.16.3 et Ansible-lint 6.17.2. La ligne consacrée à Python indique la version 3.12.3. Le chemin de configuration confirme que le contrôleur charge le fichier du projet.
+
+\subt{Montage des fichiers}
+
+Nous pouvons modifier un template sous Windows et lancer aussitôt le playbook depuis le contrôleur. La variable \texttt{ANSIBLE\_CONFIG} indique explicitement le fichier de configuration à charger sur ce montage partagé.
+
+Les clés et le mot de passe Vault ont besoin de permissions Linux strictes. Nous les avons placés dans le volume \texttt{smartcampus-tp7-secrets}, monté sur \texttt{/secrets}. Le script d'entrée crée les fichiers manquants au premier démarrage. Le contrôleur ne reçoit ni le socket Docker ni le mode privilégié.
+
+\subt{Durée de vie}
+
+Le processus principal maintient le contrôleur disponible pour les commandes docker exec. Les identifiants restent dans le volume quand nous recréons les serveurs. Nous pouvons donc reprendre les tests sans générer une autre clé utilisateur.
+
+\titre{4. Architecture Terraform et Ansible}
+
+\subt{Depuis Windows}
+
+Terraform échange avec le moteur de Docker Desktop par le canal nommé \texttt{docker\_engine}. Le provider construit une image commune et crée les conteneurs. Les deux machines partagent un réseau privé nommé \texttt{smartcampus-tp7}.
+
+\subt{Depuis le contrôleur}
+
+Le contrôleur rejoint ce réseau après la création des serveurs. Nous utilisons la résolution DNS de Docker. Le même port 22 peut ainsi être utilisé deux fois, puisque chaque machine possède sa propre adresse.
+
+\vspace{4mm}\begin{center}
+\fcolorbox{accent}{pale}{\parbox{.85\linewidth}{\centering\textbf{Windows 11}\\PowerShell et Terraform \quad / \quad Chrome et curl}}
+\par$\downarrow$\quad Docker Desktop\par
+\fcolorbox{accent}{pale}{\parbox{.85\linewidth}{\centering\textbf{Contrôleur Ansible}\\Inventaire généré et volume de clés}}
+\par$\swarrow$\qquad SSH avec deploy\qquad$\searrow$\par
+\fcolorbox{ink}{white}{\parbox{.38\linewidth}{\centering\textbf{web1}\\Ubuntu et Nginx\\HTTP local 8084}}\hspace{6mm}
+\fcolorbox{ink}{white}{\parbox{.38\linewidth}{\centering\textbf{web2}\\Ubuntu et Nginx\\HTTP local 8085}}
+\end{center}
+
+\subt{Le piège de localhost}
+
+Dans le contrôleur, une connexion vers localhost revient au contrôleur lui-même. C'est pourquoi nous avons adapté le modèle d'inventaire du TP. Les ports 2221 et 2222 servent aux essais depuis Windows. Les requêtes du navigateur rejoignent directement les ports HTTP publiés par Docker.
+
+\titre{5. Préparation des serveurs et des clés SSH}
+
+Nous avons créé une paire Ed25519 dans le volume Linux avec \texttt{ssh-keygen -t ed25519}. Seul le fichier public a été copié dans \texttt{terraform/noeud/cle.pub}. Le contexte de construction du nœud est limité à ce dossier.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+Paire\ Ed25519\ du\ TP7\ créée\ dans\ le\ volume\ Linux.\par
+
+256\ SHA256:y4G7eJ5syG8P22P5otwkcMGgOaqQyraI3oI6YUcMGYM\ deploy@smartcampus-tp7\par
+
+(ED25519)\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 1} --- Création et empreinte publique, journaux 01 et 02.}
+
+L'image crée l'utilisateur \texttt{deploy} et installe sa clé publique dans \texttt{authorized\_keys}. Le serveur SSH refuse la connexion directe de root et les mots de passe. Nous avons accordé à deploy l'accès sudo sans saisie interactive pour que les tâches avec \texttt{become} fonctionnent dans ce laboratoire isolé.
+
+\subt{Deux types de clés}
+
+La clé utilisateur identifie le contrôleur. Les clés d'hôte identifient les serveurs. Au démarrage, chaque nœud crée ses propres clés avec \texttt{ssh-keygen -A}. Nous avons récupéré les clés publiques d'hôte par le moteur Docker local pour alimenter \texttt{known\_hosts}. La vérification stricte reste activée.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+web1\par
+
+deploy\par
+
+Nginx\ absent\par
+
+web2\par
+
+deploy\par
+
+Nginx\ absent\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 2} --- Premiers contrôles SSH après création, journal 06.}
+
+Les commandes hostname et whoami confirment la machine et le compte utilisés. Le test de présence de Nginx échoue comme prévu sur chaque image vierge. Python 3 et python3-apt sont disponibles pour la suite.
+
+\titre{6. Provisionnement avec Terraform}
+
+Dans \texttt{main.tf}, la table des nœuds associe chacun des deux noms à ses ports. Une seule ressource avec \texttt{for\_each} crée les deux conteneurs. Les empreintes du Dockerfile et de la clé publique sont utilisées comme déclencheurs de reconstruction de l'image.
+
+\subt{Lecture du plan avant application}
+
+Nous avons initialisé le dossier avec \texttt{terraform init}, vérifié la configuration avec \texttt{terraform validate}, puis enregistré le plan avec \texttt{terraform plan -out=tfplan}. Nous avons relu ce fichier avec \texttt{terraform show tfplan}.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+\ \ \#\ docker\_container.web["web1"]\ will\ be\ created\par
+
+\ \ \#\ docker\_container.web["web2"]\ will\ be\ created\par
+
+\ \ \#\ docker\_image.noeud\ will\ be\ created\par
+
+\ \ \#\ docker\_network.tp7\ will\ be\ created\par
+
+Plan:\ 4\ to\ add,\ 0\ to\ change,\ 0\ to\ destroy.\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 3} --- Ressources prévues, journal 03b.}
+
+Le plan annonce quatre créations. Nous avons également comparé les adresses, les noms et les actions du plan JSON à la liste attendue. Aucune ressource du TP6 ne figure dans ce plan.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+Apply\ complete!\ Resources:\ 4\ added,\ 0\ changed,\ 0\ destroyed.\par
+
+NAMES\ \ \ \ \ STATUS\ \ \ \ \ \ \ \ \ PORTS\par
+
+web1\ \ \ \ \ \ Up\ 2\ seconds\ \ \ 127.0.0.1:2221->22/tcp,\ 127.0.0.1:8084->80/tcp\par
+
+web2\ \ \ \ \ \ Up\ 2\ seconds\ \ \ 127.0.0.1:2222->22/tcp,\ 127.0.0.1:8085->80/tcp\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 4} --- Application et ports publiés, journaux 04 et 05.}
+
+Nous avons appliqué le plan enregistré. Dans la sortie de docker ps, chaque port publié commence par 127.0.0.1. À cette étape, le port 80 est réservé, mais le serveur HTTP reste à installer.
+\par\centerline{\includegraphics[width=1\linewidth]{screenshots/A02_docker.png}}\par\nopagebreak\leg{\textbf{Figure 2} --- Les trois conteneurs du réseau smartcampus-tp7 après reconstruction.}
+
+Le contrôleur rejoint les deux serveurs sur le réseau du laboratoire. Les ports 8084 et 8085 permettent de distinguer les deux sites depuis Windows.
+
+\titre{7. Inventaire et tests de connexion}
+
+Le fichier \texttt{outputs.tf} transmet les noms des conteneurs à \texttt{hosts.tftpl}. Le script Python écrit la sortie brute en UTF-8 sans marque d'ordre des octets dans \texttt{ansible/inventaire/hosts.ini}.
+
+\par\centerline{\includegraphics[width=1\linewidth]{screenshots/A03_inventaire.png}}\par\nopagebreak\leg{\textbf{Figure 3} --- Groupe web et machines reconnues par Ansible.}
+
+Nous avons vérifié le groupe avec \texttt{ansible-inventory --graph}. Les deux noms figurent sous web. Le fichier \texttt{ansible.cfg} fournit le compte distant et le chemin de la clé, sans répéter ces paramètres dans les deux lignes.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+web1\ |\ SUCCESS\ =>\ \{\par
+
+\ \ \ \ "changed":\ false,\par
+
+\ \ \ \ "ping":\ "pong"\par
+
+\}\par
+
+web2\ |\ SUCCESS\ =>\ \{\par
+
+\ \ \ \ "changed":\ false,\par
+
+\ \ \ \ "ping":\ "pong"\par
+
+\}\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 5} --- Résultats de ansible all -m ping, journal 08.}
+
+Le module ping a pu se connecter en SSH et exécuter Python sur chaque cible. Nous avons ensuite lu le fichier /etc/os-release pour vérifier le système réellement démarré.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+web2\ |\ CHANGED\ |\ rc=0\ >>\par
+
+PRETTY\_NAME="Ubuntu\ 24.04.5\ LTS"\par
+
+web1\ |\ CHANGED\ |\ rc=0\ >>\par
+
+PRETTY\_NAME="Ubuntu\ 24.04.5\ LTS"\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 6} --- Lecture de la distribution, journal 08b.}
+
+\titre{8. Installation automatisée de Nginx}
+
+Notre premier playbook cible web avec élévation de privilèges. La tâche \texttt{ansible.builtin.apt} installe le paquet. La tâche \texttt{ansible.builtin.service} démarre ensuite le service.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+playbook:\ site.yml\par
+
+Passed:\ 0\ failure(s),\ 0\ warning(s)\ on\ 1\ files.\ Last\ profile\ that\ met\ the\ validation\par
+
+criteria\ was\ 'production'.\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 7} --- Syntaxe et analyse statique, journaux 09 et 10.}
+
+\subt{Pourquoi la simulation a échoué}
+
+La commande \texttt{ansible-playbook site.yml --check --diff} a prévu l'installation sans écrire sur les machines. La tâche suivante a donc cherché un service encore absent.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+fatal:\ [web2]:\ FAILED!\ =>\ \{"changed":\ false,\ "msg":\ "Could\ not\ find\ the\ requested\par
+
+service\ nginx:\ host"\}\par
+
+fatal:\ [web1]:\ FAILED!\ =>\ \{"changed":\ false,\ "msg":\ "Could\ not\ find\ the\ requested\par
+
+service\ nginx:\ host"\}\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 8} --- Simulation sur les serveurs vierges, journal 11.}
+
+\subt{Deux passages réels}
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+web1\ :\ ok=3\ \ \ \ changed=2\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+web2\ :\ ok=3\ \ \ \ changed=2\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+web1\ :\ ok=3\ \ \ \ changed=0\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+web2\ :\ ok=3\ \ \ \ changed=0\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 9} --- Premier déploiement, puis deuxième passage, journaux 11 et 14.}
+
+Le premier passage modifie deux éléments sur chaque serveur. Au second, le paquet est déjà présent et le service fonctionne. Nous retrouvons les mêmes cibles avec zéro modification et zéro échec.
+
+\titre{8.1. Vérification depuis le navigateur}
+
+\centerline{\includegraphics[width=.86\linewidth]{screenshots/12_nginx_web1.png}}\leg{\textbf{Figure 4} --- Page initiale de Nginx sur web1, port 8084.}
+
+\centerline{\includegraphics[width=.86\linewidth]{screenshots/13_nginx_web2.png}}\leg{\textbf{Figure 5} --- Page initiale de Nginx sur web2, port 8085.}
+
+Les deux pages d'accueil sont identiques car elles proviennent du paquet Ubuntu. Nous avons conservé les réponses HTTP dans le journal 12 pour relier chaque consultation à son port. Pour distinguer les machines à l'écran, nous avons ensuite personnalisé le contenu.
+
+\titre{9. Variables et templates Jinja2}
+
+Le groupe web définit \texttt{app\_name}, \texttt{message\_accueil} et \texttt{entete\_serveur}. Nous avons utilisé \texttt{inventory\_hostname} et les informations système recueillies par Ansible pour remplir un seul modèle HTML.
+
+\centerline{\includegraphics[width=.86\linewidth]{screenshots/15_page_smartcampus_web1.png}}\leg{\textbf{Figure 6} --- Site personnalisé sur web1, port 8084.}
+
+\centerline{\includegraphics[width=.86\linewidth]{screenshots/16_page_smartcampus_web2.png}}\leg{\textbf{Figure 7} --- Site personnalisé sur web2, port 8085.}
+
+Le message reste commun aux deux pages. Le nom et la couleur changent selon l'hôte. La version affichée provient des faits Ansible.
+
+\titre{9.1. Quand faut-il recharger Nginx ?}
+
+Nous avons créé le répertoire du site, publié le fichier HTML, désactivé le site par défaut puis installé la configuration dans conf.d. Seules les tâches de configuration signalent aux handlers qu'un rechargement est nécessaire.
+
+\par\centerline{\includegraphics[width=.89\linewidth]{screenshots/A06_http.png}}\par\nopagebreak\leg{\textbf{Figure 8} --- Réponses HTTP sur les ports 8084 et 8085 avec l’en-tête actif.}
+
+Nous avons passé \texttt{entete\_serveur} à false et relancé le playbook avec \texttt{--diff}. Le modèle retire alors la directive add\_header. La première action valide la configuration avec \texttt{nginx -t}. La seconde recharge le service.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+-\ \ \ \ add\_header\ X-Serveur\ "web1"\ always;\par
+
+-\ \ \ \ add\_header\ X-Serveur\ "web2"\ always;\par
+
+RUNNING\ HANDLER\ [Valider\ la\ configuration]\par
+
+RUNNING\ HANDLER\ [Appliquer\ la\ configuration]\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 10} --- Lignes supprimées et handlers déclenchés, journal 17.}
+
+Les réponses HTTP restaient valides. Notre contrôle a parcouru chaque liste d'en-têtes et confirmé l'absence de X-Serveur. Nous avons rejoué le playbook dans cet état puis rétabli la valeur true.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+web1\ :\ ok=7\ \ \ \ changed=0\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+web2\ :\ ok=7\ \ \ \ changed=0\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+X-Serveur:\ web1\par
+
+X-Serveur:\ web2\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 11} --- Deuxième passage à false, puis retour à true, journaux 17.}
+
+\titre{10. Organisation en rôle Ansible}
+
+Nous avons créé le rôle avec \texttt{ansible-galaxy role init roles/nginx}. Le playbook principal désigne maintenant le groupe, demande les droits nécessaires et appelle le rôle nginx.
+
+\par\centerline{\includegraphics[width=1\linewidth]{screenshots/A04_role.png}}\par\nopagebreak\leg{\textbf{Figure 9} --- Structure finale du rôle nginx, avec le modèle de configuration privée.}
+
+Les tâches et les handlers ont chacun leur fichier principal. Les trois modèles produisent la page HTML, la configuration Nginx et le fichier privé ajouté à l’étape suivante.
+
+\subt{Priorité des variables}
+
+Le rôle propose par défaut un site nommé portail, le texte « Site de démonstration » et un en-tête désactivé. Dans \texttt{group\_vars/web}, nous avons conservé le nom smartcampus, le message personnalisé et la valeur true.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+playbook:\ site.yml\par
+
+Passed:\ 0\ failure(s),\ 0\ warning(s)\ on\ 4\ files.\ Last\ profile\ that\ met\ the\ validation\par
+
+criteria\ was\ 'production'.\par
+
+web1\ :\ ok=7\ \ \ \ changed=0\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+web2\ :\ ok=7\ \ \ \ changed=0\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+X-Serveur:\ web1\par
+
+X-Serveur:\ web2\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 12} --- Contrôles après déplacement des tâches, journal 18.}
+
+Les réponses contiennent toujours le nom du serveur. Le contrôle du contenu retrouve le message SmartCampus. Le bilan sans modification confirme que le déplacement des fichiers a conservé le résultat obtenu à l'étape précédente.
+
+\titre{11. Sécurisation avec Ansible Vault}
+
+Nous avons généré un mot de passe fictif et transmis la variable \texttt{db\_password} directement à \texttt{ansible-vault encrypt}. Le fichier \texttt{group\_vars/web/vault.yml} ne contient que le résultat chiffré. Le mot de passe qui ouvre ce coffre reste dans le volume Linux.
+
+\par\centerline{\includegraphics[width=1\linewidth]{screenshots/A05_vault.png}}\par\nopagebreak\leg{\textbf{Figure 10} --- En-tête et premières lignes du fichier chiffré avec Ansible Vault.}
+
+Le modèle \texttt{app.env.j2} définit l'hôte db1, le compte smartcampus et la valeur issue de Vault. Nous avons placé le fichier en dehors de la racine web. Les options \texttt{no\_log: true} et \texttt{diff: false} empêchent la tâche d'en afficher le contenu dans le journal.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+web1\ :\ ok=9\ \ \ \ changed=2\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+web2\ :\ ok=9\ \ \ \ changed=2\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 13} --- Ajout des deux tâches privées, journal 19.}
+
+\subt{Contrôle sans lire le fichier}
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+web1\ |\ CHANGED\ |\ rc=0\ >>\par
+
+750\ root\par
+
+web2\ |\ CHANGED\ |\ rc=0\ >>\par
+
+750\ root\par
+
+web1\ |\ CHANGED\ |\ rc=0\ >>\par
+
+600\ root\par
+
+web2\ |\ CHANGED\ |\ rc=0\ >>\par
+
+600\ root\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 14} --- Répertoire puis fichier, commande stat du journal 20.}
+
+Seul root peut lire et modifier le fichier au regard des permissions classiques. Vault protège la valeur dans le dépôt. Le fichier rendu sur chaque cible reste en clair pour son utilisateur autorisé.
+
+\titre{12. Idempotence et reconstruction}
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+web1\ :\ ok=9\ \ \ \ changed=0\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+web2\ :\ ok=9\ \ \ \ changed=0\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 15} --- Dernier passage avant destruction, journal 20.}
+
+Nous avons sauvegardé le plan de destruction et contrôlé les quatre adresses Terraform. Pour chaque serveur, le script a comparé l'identifiant de Docker à celui enregistré dans le plan. Le contrôleur a été déconnecté du réseau avant la suppression de celui-ci.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+\ \ \#\ docker\_container.web["web1"]\ will\ be\ destroyed\par
+
+\ \ \#\ docker\_container.web["web2"]\ will\ be\ destroyed\par
+
+\ \ \#\ docker\_image.noeud\ will\ be\ destroyed\par
+
+\ \ \#\ docker\_network.tp7\ will\ be\ destroyed\par
+
+Plan:\ 0\ to\ add,\ 0\ to\ change,\ 4\ to\ destroy.\par
+
+Apply\ complete!\ Resources:\ 0\ added,\ 0\ changed,\ 4\ destroyed.\par
+
+Apply\ complete!\ Resources:\ 4\ added,\ 0\ changed,\ 0\ destroyed.\par
+
+Nginx\ absent\par
+
+Nginx\ absent\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 16} --- Plan, destruction et création, journaux 21a et 21.}
+
+La liste des ressources de l'état était vide après destruction. Nous avons généré un nouveau plan, recréé les deux nœuds et régénéré l'inventaire. Leurs clés d'hôte ont été relues depuis Docker. Nous avons vérifié l'absence de Nginx avant d'exécuter le rôle.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+web1\ :\ ok=11\ \ \ changed=9\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+web2\ :\ ok=11\ \ \ changed=9\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+web1\ :\ ok=9\ \ \ \ changed=0\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+web2\ :\ ok=9\ \ \ \ changed=0\ \ \ \ unreachable=0\ \ \ \ failed=0\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 17} --- Déploiement sur les nouveaux nœuds, puis contrôle, journaux 21b et 22.}
+
+Le changement du premier passage correspond à la remise en place du site et de ses fichiers. Au deuxième passage, aucune tâche ne modifie les serveurs. Nous avons aussi vérifié le résultat par HTTP.
+
+\titre{12.1. Contrôle après reconstruction}
+
+\par\centerline{\includegraphics[width=.90\linewidth]{screenshots/A07_web1.png}}\par\nopagebreak\leg{\textbf{Figure 11} --- La page de web1 sur localhost:8084 après reconstruction.}
+
+\par\centerline{\includegraphics[width=.90\linewidth]{screenshots/A08_web2.png}}\par\nopagebreak\leg{\textbf{Figure 12} --- La page de web2 sur localhost:8085 après reconstruction.}
+
+Chaque port retrouve le nom de machine attendu dans le HTML et dans la réponse HTTP. Les deux pages sont disponibles pour la démonstration.
+
+\titre{13. Difficultés rencontrées et solutions}
+
+\subt{Environnement Windows}
+
+Nous avons réparti les outils selon leurs besoins. Terraform accède au moteur local depuis PowerShell. Ansible dispose d'un système Linux dans le contrôleur. Ce choix nous a permis de conserver la distribution WSL en l'état et de gérer les permissions SSH dans un volume Linux.
+
+\subt{Simulation sur une machine vierge}
+
+L'erreur de service pendant la simulation nous a amenés à distinguer une prévision d'installation d'une installation effective. Nous avons gardé cette erreur dans le journal 11 et vérifié le premier démarrage par une requête HTTP indépendante.
+
+\subt{Réseau et clés après reconstruction}
+
+Les noms web1 et web2 sont stables, mais les clés d'hôte changent avec les conteneurs. Pour éviter d'accepter une identité inconnue sur le réseau, nous avons mis à jour le fichier de confiance en lisant les clés publiques par Docker. Cette opération suppose que le moteur local est de confiance.
+
+\subt{Constitution du rapport}
+
+Nous avons pris les captures des commandes dans PowerShell et vérifié les deux sites dans le navigateur. Pour les opérations antérieures, nous avons conservé les résultats consignés pendant le TP. Après une erreur de configuration de MiKTeX sous Windows, nous avons compilé le rapport avec TeX Live dans un conteneur séparé.
+
+\titre{14. Conclusion}
+
+Nous avons retrouvé les deux pages à partir d'une image Ubuntu sans Nginx. L'essai le plus utile a été la suppression des deux serveurs. Il a vérifié que les fichiers du projet, l'accès SSH et le coffre suffisaient à remettre le laboratoire en service.
+
+\subt{Ce que montrent les contrôles}
+
+Le retrait de l'en-tête a permis d'observer un changement ciblé. La configuration a été validée puis rechargée sur les deux hôtes. Après le passage en rôle, le même site a été conservé sans modification. Enfin, le second passage après reconstruction s'est terminé sans changement, sans échec et sans hôte inaccessible.
+
+\begingroup\setlength{\fboxsep}{8pt}\noindent\fcolorbox{black}{white}{\begin{minipage}{\dimexpr\linewidth-16pt-2\fboxrule}\color{ink}\setlength{\parskip}{0pt}\ttfamily\fontsize{9}{11}\selectfont\raggedright
+
+No\ changes.\ Your\ infrastructure\ matches\ the\ configuration.\par
+
+\end{minipage}}\par\endgroup\leg{\textbf{Extrait 18} --- État final de l'infrastructure, journal 22.}
+
+Ce dernier résultat complète le bilan Ansible. Terraform vérifie les ressources Docker tandis qu'Ansible vérifie la configuration des machines.
+
+\subt{Bonus Jenkins et limites}
+
+Nous avons préparé un Jenkinsfile distinct pour un agent Windows dédié. Il prévoit les identifiants \texttt{smartcampus-ssh} et \texttt{vault-pass}, la création de l'inventaire, les contrôles de syntaxe et le lancement du rôle. Nous n'avons pas exécuté ce pipeline dans Jenkins. Le pipeline principal reste inchangé.
+
+Pour une démonstration, les deux ports HTTP restent disponibles sur le poste. Après un arrêt des conteneurs, il faut rejouer le rôle pour redémarrer Nginx. Le README détaille la procédure et les précautions à prendre pour conserver le volume des secrets.
+
+\end{document}

@@ -1,0 +1,24 @@
+- name: Créer la racine du site
+  ansible.builtin.file:
+    path: "/var/www/{{ app_name }}"
+    state: directory
+    mode: "0755"
+
+- name: Publier la page
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "/var/www/{{ app_name }}/index.html"
+    mode: "0644"
+
+- name: Désactiver le site par défaut
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Recharger Nginx
+
+- name: Configurer le site
+  ansible.builtin.template:
+    src: smartcampus.conf.j2
+    dest: "/etc/nginx/conf.d/{{ app_name }}.conf"
+    mode: "0644"
+  notify: Recharger Nginx

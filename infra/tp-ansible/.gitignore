@@ -1,0 +1,17 @@
+**/.terraform/
+*.tfstate*
+tfplan*
+*.tfplan
+*.tfvars*
+crash.log
+id_*
+*.pem
+*.key
+smartcampus_tp
+vault-pass*
+.vault_pass*
+*.retry
+ansible/inventaire/hosts.ini
+**/.ansible/
+**/.cache/
+*.log

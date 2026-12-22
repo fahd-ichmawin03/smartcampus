@@ -1,0 +1,287 @@
+$ terraform plan -no-color -out=tfplan-new
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # docker_container.web["web1"] will be created
+  + resource "docker_container" "web" {
+      + attach                                      = false
+      + bridge                                      = (known after apply)
+      + command                                     = (known after apply)
+      + container_logs                              = (known after apply)
+      + container_read_refresh_timeout_milliseconds = 15000
+      + entrypoint                                  = (known after apply)
+      + env                                         = (known after apply)
+      + exit_code                                   = (known after apply)
+      + hostname                                    = "web1"
+      + id                                          = (known after apply)
+      + image                                       = (known after apply)
+      + init                                        = (known after apply)
+      + ipc_mode                                    = (known after apply)
+      + log_driver                                  = (known after apply)
+      + logs                                        = false
+      + memory_reservation                          = 0
+      + must_run                                    = true
+      + name                                        = "web1"
+      + network_data                                = (known after apply)
+      + network_mode                                = "bridge"
+      + platform                                    = (known after apply)
+      + read_only                                   = false
+      + remove_volumes                              = true
+      + restart                                     = "no"
+      + rm                                          = false
+      + runtime                                     = (known after apply)
+      + security_opts                               = (known after apply)
+      + shm_size                                    = (known after apply)
+      + start                                       = true
+      + stdin_open                                  = false
+      + stop_signal                                 = (known after apply)
+      + stop_timeout                                = (known after apply)
+      + tty                                         = false
+      + wait                                        = false
+      + wait_timeout                                = 60
+
+      + healthcheck (known after apply)
+
+      + labels (known after apply)
+
+      + networks_advanced {
+          + aliases        = []
+          + driver_opts    = []
+          + link_local_ips = []
+          + name           = "smartcampus-tp7"
+            # (3 unchanged attributes hidden)
+        }
+
+      + ports {
+          + external = 8084
+          + internal = 80
+          + ip       = "127.0.0.1"
+          + protocol = "tcp"
+        }
+      + ports {
+          + external = 2221
+          + internal = 22
+          + ip       = "127.0.0.1"
+          + protocol = "tcp"
+        }
+    }
+
+  # docker_container.web["web2"] will be created
+  + resource "docker_container" "web" {
+      + attach                                      = false
+      + bridge                                      = (known after apply)
+      + command                                     = (known after apply)
+      + container_logs                              = (known after apply)
+      + container_read_refresh_timeout_milliseconds = 15000
+      + entrypoint                                  = (known after apply)
+      + env                                         = (known after apply)
+      + exit_code                                   = (known after apply)
+      + hostname                                    = "web2"
+      + id                                          = (known after apply)
+      + image                                       = (known after apply)
+      + init                                        = (known after apply)
+      + ipc_mode                                    = (known after apply)
+      + log_driver                                  = (known after apply)
+      + logs                                        = false
+      + memory_reservation                          = 0
+      + must_run                                    = true
+      + name                                        = "web2"
+      + network_data                                = (known after apply)
+      + network_mode                                = "bridge"
+      + platform                                    = (known after apply)
+      + read_only                                   = false
+      + remove_volumes                              = true
+      + restart                                     = "no"
+      + rm                                          = false
+      + runtime                                     = (known after apply)
+      + security_opts                               = (known after apply)
+      + shm_size                                    = (known after apply)
+      + start                                       = true
+      + stdin_open                                  = false
+      + stop_signal                                 = (known after apply)
+      + stop_timeout                                = (known after apply)
+      + tty                                         = false
+      + wait                                        = false
+      + wait_timeout                                = 60
+
+      + healthcheck (known after apply)
+
+      + labels (known after apply)
+
+      + networks_advanced {
+          + aliases        = []
+          + driver_opts    = []
+          + link_local_ips = []
+          + name           = "smartcampus-tp7"
+            # (3 unchanged attributes hidden)
+        }
+
+      + ports {
+          + external = 8085
+          + internal = 80
+          + ip       = "127.0.0.1"
+          + protocol = "tcp"
+        }
+      + ports {
+          + external = 2222
+          + internal = 22
+          + ip       = "127.0.0.1"
+          + protocol = "tcp"
+        }
+    }
+
+  # docker_image.noeud will be created
+  + resource "docker_image" "noeud" {
+      + id          = (known after apply)
+      + image_id    = (known after apply)
+      + name        = "smartcampus-noeud:tp7"
+      + repo_digest = (known after apply)
+      + triggers    = {
+          + "cle"   = "eea3177f168d8dd7456cbc3df732d342214756ae65a0e2a7a163f341ad46ae5a"
+          + "image" = "9eb60e1edc2e7739c56d722876f600253a5c7c086d3ba22a67f6b412a53cc9dc"
+        }
+
+      + build {
+          + additional_contexts = []
+          + cache_from          = []
+          + cache_to            = []
+          + context             = "./noeud"
+          + dockerfile          = "Dockerfile"
+          + extra_hosts         = []
+          + remove              = true
+          + security_opt        = []
+          + tag                 = [
+              + "smartcampus-noeud:tp7",
+            ]
+          + use_legacy_builder  = false
+            # (13 unchanged attributes hidden)
+        }
+    }
+
+  # docker_network.tp7 will be created
+  + resource "docker_network" "tp7" {
+      + driver      = (known after apply)
+      + id          = (known after apply)
+      + internal    = (known after apply)
+      + ipam_driver = "default"
+      + name        = "smartcampus-tp7"
+      + options     = (known after apply)
+      + scope       = (known after apply)
+
+      + ipam_config (known after apply)
+    }
+
+Plan: 4 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + inventaire = <<-EOT
+        [web]
+        web1 ansible_host=web1 ansible_port=22
+        web2 ansible_host=web2 ansible_port=22
+    EOT
+
+[exit 0]
+$ terraform apply -no-color tfplan-new
+docker_network.tp7: Creating...
+docker_image.noeud: Creating...
+docker_network.tp7: Creation complete after 3s [id=16d75c4efae3c56d74785bde828dd5bd5830af5b4d70d9ff817e15e9ab4997ab]
+docker_image.noeud: Still creating... [00m10s elapsed]
+docker_image.noeud: Creation complete after 12s [id=sha256:3d22be154321d76bf715c6926e0dc2b191a133eb2a7f6dc51789807dba52a548smartcampus-noeud:tp7]
+docker_container.web["web2"]: Creating...
+docker_container.web["web1"]: Creating...
+docker_container.web["web1"]: Creation complete after 4s [id=3b946cee79e6db745cf78661bbdd5bb21affa66bc071b971cd58d47ebcfe203e]
+docker_container.web["web2"]: Creation complete after 4s [id=2fe45c65ebe148a1bf497fd718b4cb675d562128a4611256bfd3d2edb61f3d61]
+
+Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+inventaire = <<EOT
+[web]
+web1 ansible_host=web1 ansible_port=22
+web2 ansible_host=web2 ansible_port=22
+
+EOT
+
+[exit 0]
+$ docker ps --filter network=smartcampus-tp7 --format "table {{.Names}}	{{.Status}}	{{.Ports}}"
+NAMES     STATUS         PORTS
+web2      Up 2 seconds   127.0.0.1:2222->22/tcp, 127.0.0.1:8085->80/tcp
+web1      Up 2 seconds   127.0.0.1:2221->22/tcp, 127.0.0.1:8084->80/tcp
+
+[exit 0]
+$ terraform output -raw inventaire
+[web]
+web1 ansible_host=web1 ansible_port=22
+web2 ansible_host=web2 ansible_port=22
+
+[exit 0]
+$ docker network connect smartcampus-tp7 smartcampus-ansible-controller
+
+[exit 0]
+$ docker exec -i smartcampus-ansible-controller ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/secrets/known_hosts -i /secrets/id_ed25519 deploy@web1 "hostname; whoami; if command -v nginx; then exit 1; else echo 'Nginx absent'; fi"
+web1
+deploy
+Nginx absent
+
+[exit 0]
+$ docker exec -i smartcampus-ansible-controller ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/secrets/known_hosts -i /secrets/id_ed25519 deploy@web2 "hostname; whoami; if command -v nginx; then exit 1; else echo 'Nginx absent'; fi"
+web2
+deploy
+Nginx absent
+
+[exit 0]
+$ docker exec -i smartcampus-ansible-controller ansible-inventory --graph
+@all:
+  |--@ungrouped:
+  |--@web:
+  |  |--web1
+  |  |--web2
+
+[exit 0]
+$ docker exec -i smartcampus-ansible-controller ansible all -m ping
+web1 | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+web2 | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+
+[exit 0]
+$ docker exec -i smartcampus-ansible-controller ansible web -m command -a "cat /etc/os-release"
+web2 | CHANGED | rc=0 >>
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+web1 | CHANGED | rc=0 >>
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+
+[exit 0]

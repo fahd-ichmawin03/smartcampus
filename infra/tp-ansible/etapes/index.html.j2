@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ app_name | e }} • {{ inventory_hostname }}</title>
+<style>
+body{margin:0;background:#eef3f6;color:#142d49;font:18px Arial,sans-serif;--accent:{{ '#006e65' if inventory_hostname == 'web1' else '#4b4eb6' }}}
+main{max-width:840px;margin:6vh auto;padding:48px 60px;background:white;border-top:7px solid var(--accent);box-shadow:0 16px 48px #18375c12}
+header,footer,section{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{color:var(--accent);font-weight:bold;letter-spacing:2px;font-size:16px}
+h1{font-size:clamp(32px,5vw,56px);letter-spacing:-2px;line-height:1.04;max-width:700px;margin:48px 0}
+section{border-block:1px solid #ccd6e0;padding:22px 0}
+strong{color:var(--accent);font-size:27px}
+footer{margin-top:30px;font-size:16px;color:#52657a}
+</style>
+<main>
+<header><span>ENSA KHOURIBGA</span><span>MGSI / DEVOPS</span></header>
+<h1>{{ message_accueil | e }}</h1>
+<section>Serveur <strong>{{ inventory_hostname }}</strong> Système <strong>{{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}</strong></section>
+<footer><span>TP 07 • Configuration avec Ansible</span><span>Nginx</span></footer>
+</main>
+</html>

@@ -1,0 +1,95 @@
+$ docker exec -i smartcampus-ansible-controller ansible-galaxy role init roles/nginx
+- Role roles/nginx was created successfully
+
+[exit 0]
+$ docker exec -i smartcampus-ansible-controller tree roles/nginx
+roles/nginx
+|-- defaults
+|   `-- main.yml
+|-- handlers
+|   `-- main.yml
+|-- tasks
+|   `-- main.yml
+`-- templates
+    |-- index.html.j2
+    `-- smartcampus.conf.j2
+
+5 directories, 5 files
+
+[exit 0]
+$ docker exec -i smartcampus-ansible-controller ansible-playbook site.yml --syntax-check
+
+playbook: site.yml
+
+[exit 0]
+$ docker exec -i smartcampus-ansible-controller ansible-lint site.yml
+
+Passed: 0 failure(s), 0 warning(s) on 4 files. Last profile that met the validation criteria was 'production'.
+
+[exit 0]
+$ docker exec -i smartcampus-ansible-controller ansible-playbook site.yml
+
+PLAY [Configurer les serveurs SmartCampus] *************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [web1]
+ok: [web2]
+
+TASK [nginx : Installer Nginx] *************************************************
+ok: [web2]
+ok: [web1]
+
+TASK [nginx : Démarrer Nginx] **************************************************
+ok: [web2]
+ok: [web1]
+
+TASK [nginx : Créer la racine du site] *****************************************
+ok: [web1]
+ok: [web2]
+
+TASK [nginx : Publier la page] *************************************************
+ok: [web2]
+ok: [web1]
+
+TASK [nginx : Désactiver le site par défaut] ***********************************
+ok: [web1]
+ok: [web2]
+
+TASK [nginx : Configurer le site] **********************************************
+ok: [web1]
+ok: [web2]
+
+PLAY RECAP *********************************************************************
+web1                       : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+web2                       : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+
+[exit 0]
+$ curl.exe --noproxy * -fsSI http://127.0.0.1:8084/
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Tue, 22 Dec 2026 10:51:38 GMT
+Content-Type: text/html
+Content-Length: 1168
+Last-Modified: Tue, 22 Dec 2026 10:49:37 GMT
+Connection: keep-alive
+ETag: "6b2a55c1-490"
+X-Serveur: web1
+Accept-Ranges: bytes
+
+
+[exit 0]
+$ curl.exe --noproxy * -fsSI http://127.0.0.1:8085/
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Tue, 22 Dec 2026 10:51:38 GMT
+Content-Type: text/html
+Content-Length: 1168
+Last-Modified: Tue, 22 Dec 2026 10:49:37 GMT
+Connection: keep-alive
+ETag: "6b2a55c1-490"
+X-Serveur: web2
+Accept-Ranges: bytes
+
+
+[exit 0]

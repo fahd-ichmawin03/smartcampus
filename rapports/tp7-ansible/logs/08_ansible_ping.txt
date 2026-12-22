@@ -1,0 +1,11 @@
+$ docker exec -i smartcampus-ansible-controller ansible all -m ping
+web1 | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+web2 | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+
+[exit 0]

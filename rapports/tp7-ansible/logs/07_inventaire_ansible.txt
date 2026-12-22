@@ -1,0 +1,17 @@
+$ terraform output -raw inventaire
+[web]
+web1 ansible_host=web1 ansible_port=22
+web2 ansible_host=web2 ansible_port=22
+
+[exit 0]
+$ docker network connect smartcampus-tp7 smartcampus-ansible-controller
+
+[exit 0]
+$ docker exec -i smartcampus-ansible-controller ansible-inventory --graph
+@all:
+  |--@ungrouped:
+  |--@web:
+  |  |--web1
+  |  |--web2
+
+[exit 0]

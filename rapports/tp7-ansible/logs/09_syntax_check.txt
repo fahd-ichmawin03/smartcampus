@@ -1,0 +1,5 @@
+$ docker exec -i smartcampus-ansible-controller ansible-playbook site.yml --syntax-check
+
+playbook: site.yml
+
+[exit 0]

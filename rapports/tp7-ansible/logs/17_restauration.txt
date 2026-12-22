@@ -1,0 +1,74 @@
+$ docker exec -i smartcampus-ansible-controller ansible-playbook site.yml
+
+PLAY [Préparer les deux serveurs web] ******************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [web1]
+ok: [web2]
+
+TASK [Installer Nginx] *********************************************************
+ok: [web1]
+ok: [web2]
+
+TASK [Démarrer Nginx] **********************************************************
+ok: [web1]
+ok: [web2]
+
+TASK [Créer la racine du site] *************************************************
+ok: [web2]
+ok: [web1]
+
+TASK [Publier la page] *********************************************************
+ok: [web2]
+ok: [web1]
+
+TASK [Désactiver le site par défaut] *******************************************
+ok: [web1]
+ok: [web2]
+
+TASK [Configurer le site] ******************************************************
+changed: [web2]
+changed: [web1]
+
+RUNNING HANDLER [Valider la configuration] *************************************
+ok: [web2]
+ok: [web1]
+
+RUNNING HANDLER [Appliquer la configuration] ***********************************
+changed: [web1]
+changed: [web2]
+
+PLAY RECAP *********************************************************************
+web1                       : ok=9    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+web2                       : ok=9    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+
+[exit 0]
+$ curl.exe --noproxy * -fsSI http://127.0.0.1:8084/
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Tue, 22 Dec 2026 10:50:55 GMT
+Content-Type: text/html
+Content-Length: 1168
+Last-Modified: Tue, 22 Dec 2026 10:49:37 GMT
+Connection: keep-alive
+ETag: "6b2a55c1-490"
+X-Serveur: web1
+Accept-Ranges: bytes
+
+
+[exit 0]
+$ curl.exe --noproxy * -fsSI http://127.0.0.1:8085/
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Tue, 22 Dec 2026 10:50:55 GMT
+Content-Type: text/html
+Content-Length: 1168
+Last-Modified: Tue, 22 Dec 2026 10:49:37 GMT
+Connection: keep-alive
+ETag: "6b2a55c1-490"
+X-Serveur: web2
+Accept-Ranges: bytes
+
+
+[exit 0]
