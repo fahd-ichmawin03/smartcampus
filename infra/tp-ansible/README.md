@@ -106,7 +106,17 @@ python -B final_check.py
 
 Le script final vérifie le rôle, capture les deux pages, contrôle 750 root et 600 root, exige un second passage sans changement et un plan Terraform vide. La capture automatique suppose Chrome dans Program Files. Les commandes Docker exigent l'accès au moteur local.
 
-## Jenkins et rapport
+## Intégration Jenkins sur Docker CI
+
+Le job SmartCampus-Pipeline suit la branche */main avec le Jenkinsfile racine. Il nécessite un agent Linux avec Bash, Python et venv, le client Docker et un accès au moteur dédié tcp://docker-ci:2375 sur le réseau privé smartcampus-ci. Réserver cet accès aux jobs de confiance. Le job SmartCampus est indépendant.
+
+Le script infra/test-postgres.sh démarre PostgreSQL 16 avec un mot de passe aléatoire et un port éphémère sur le moteur CI. Il renseigne TEST_DATABASE_URL pour les tests Python puis arrête ce conteneur temporaire.
+
+Après la construction de SmartCampus, le stage TP7 lance bash ci.sh depuis infra/tp-ansible. Le script construit le contrôleur, génère une clé temporaire et adapte la connexion du provider dans une copie de la configuration Terraform. Il crée les deux nœuds dans Docker CI, génère leur inventaire, vérifie SSH, la syntaxe et le lint, applique le rôle deux fois et contrôle les réponses HTTP, les permissions et le dernier plan. Il détruit ensuite les ressources du test. Si la destruction échoue, conserver le conteneur Terraform indiqué dans le journal pour récupérer son état.
+
+Le test contrôle la présence de l’en-tête du coffre versionné et utilise un coffre éphémère pour le déploiement. Il ne valide pas le mot de passe du coffre du poste. Aucun secret Jenkins supplémentaire ni agent Windows ne sont requis pour ce stage. La démonstration locale, Minikube et le TP6 restent indépendants. Ne pas rediriger ce script vers Docker Desktop.
+
+## Variante Windows facultative et rapport
 
 Le Jenkinsfile de ce dossier est une proposition non exécutée. Utiliser un agent Windows dédié windows-tp7 avec un espace de travail persistant, Python, Terraform, Docker et le plugin Credentials Binding. Prévoir smartcampus-ssh de type SSH Username with private key pour deploy, clé Ed25519 du laboratoire sans phrase secrète, et vault-pass de type Secret file correspondant au coffre chiffré. Réserver le moteur à ce job de confiance, conserver son état Terraform et protéger son volume de secrets. Ne jamais fournir ces credentials à une branche non approuvée. Le pipeline refuse les plans de remplacement ou destruction. Le Jenkinsfile racine reste indépendant.
 

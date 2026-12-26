@@ -1,5 +1,6 @@
 pipeline {
     agent any
+    options { disableConcurrentBuilds() }
 
     environment {
         DOCKER_HOST = 'tcp://docker-ci:2375'
@@ -23,7 +24,7 @@ pipeline {
                 sh '''
                     set -e
                     . .venv/bin/activate
-                    python -m unittest discover -s tests -v
+                    bash infra/test-postgres.sh
                 '''
             }
         }
@@ -36,6 +37,13 @@ pipeline {
                     docker build -t smartcampus:jenkins .
                     docker image ls smartcampus
                 '''
+            }
+        }
+        stage('TP7 - Terraform et Ansible') {
+            steps {
+                dir('infra/tp-ansible') {
+                    sh 'bash ci.sh'
+                }
             }
         }
     }

@@ -1,4 +1,6 @@
 *.sh text eol=lf
+*.tf text eol=lf
+*.tftpl text eol=lf
 *.yml text eol=lf
 *.j2 text eol=lf
 Dockerfile text eol=lf
