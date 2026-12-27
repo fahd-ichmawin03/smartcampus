@@ -74,11 +74,17 @@ function Actions({ item, agent, busy, onAction }) {
   </form>
 }
 
-export default function RequestList({ token, agent = false }) {
+export default function RequestList({ token, agent = false, target }) {
   const base = agent ? 'agent/requests' : 'requests'
   const [selected, select] = useState(null)
-  const search = useSearch(token, agent ? 'processing' : 'requests', () => select(null))
+  const scope = agent ? 'processing' : 'requests'
+  const search = useSearch(token, target ? null : scope, () => select(null))
   const { data, busy, run, feedback, clearError } = usePortal(token, async api => {
+    if (target) {
+      select(null)
+      select(await api(base + '/' + target))
+      return {}
+    }
     if (agent) return {}
     const [types, policy] = await Promise.all([api('requests/types'), api('requests/attachments/policy')])
     return { types, policy }
@@ -102,22 +108,24 @@ export default function RequestList({ token, agent = false }) {
       const payload = { version: item.version, comment }
       if (agent) payload.action = action
       const result = await api(path, 'POST', payload)
-      search.reload()
+      if (!target) search.reload()
       select(result)
       return 'Demande mise à jour · ' + result.status
     })
   }
 
+  const items = target ? (selected ? [selected] : []) : search.result?.items
   return <>
+    {target && <a href="/notifications">Retour aux notifications</a>}
     <div className="row">
       <h1>{agent ? 'Traitement des demandes' : 'Mes demandes'}</h1>
       <button className="secondary" disabled={busy} onClick={() => { select(null); search.reload(); run() }}>Actualiser</button>
     </div>
     {feedback}
-    {data && !agent && <Submission types={data.types} policy={data.policy} busy={busy}
+    {data && !target && !agent && <Submission types={data.types} policy={data.policy} busy={busy}
       run={run} select={submitted} clearError={clearError} />}
-    <SearchBar search={search} disabled={busy} />
-    {search.result?.items.map(item => <article className="request-card" key={item.id}>
+    {!target && <SearchBar search={search} disabled={busy} />}
+    {items?.map(item => <article className="request-card" key={item.id}>
       <div className="row">
         <h2>{item.label}</h2>
         <span className="badge" data-state={item.status}>{item.status}</span>
@@ -130,11 +138,12 @@ export default function RequestList({ token, agent = false }) {
         <div>{agent && <strong>{item.student} · </strong>}<CampusTime value={item.created_at} /></div>
         {agent && item.status === 'Soumise' && selected?.id !== item.id &&
           <button disabled={busy} onClick={() => update('start', null, item)}>Prendre en charge</button>}
+        {target ? <a href={agent ? '/traitement' : '/demandes'}>Toutes les demandes</a> :
         <button className="secondary" aria-expanded={selected?.id === item.id}
           disabled={busy} onClick={() => show(item)}>
           {selected?.id === item.id ? 'Fermer' :
             !agent && item.status === 'En attente de précision' ? 'Répondre' : 'Consulter'}
-        </button>
+        </button>}
       </div>
       {selected?.id === item.id && <>
         <p className="copy">{selected.description}</p>

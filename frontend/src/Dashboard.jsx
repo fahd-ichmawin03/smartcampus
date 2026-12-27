@@ -1,6 +1,7 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { Bell, BookOpen, ClipboardList, Files, Megaphone, RefreshCw, Users } from 'lucide-react'
 import { dateTime, usePortal } from './usePortal'
+import AnnouncementTitle from './AnnouncementTitle'
 import './dashboard.css'
 
 const statuses = ['Soumise', 'En cours', 'En attente de précision', 'Complétée', 'Rejetée']
@@ -64,12 +65,12 @@ function Announcements({ items }) {
   return <section className="panel">
     <h2>Dernières annonces</h2>
     {!items.length && <p className="muted">Aucune annonce publiée pour votre espace.</p>}
-    {items.map(item => <div key={item.id} className="entry">
+    {items.map(item => <div key={item.id} className="entry announcement-card">
       <div className="row">
         <span className="badge">{item.category}</span>
         <time dateTime={item.published_at}>{dateTime(item.published_at)}</time>
       </div>
-      <h3>{item.title}</h3>
+      <AnnouncementTitle item={item} heading="h3" />
       <p className="copy">{item.body}</p>
     </div>)}
     <a className="more" href="/annonces">Toutes les annonces</a>
@@ -88,7 +89,7 @@ function Teaching({ groups }) {
   </section>
 }
 
-function Overview({ role, data }) {
+function Overview({ role, data, unread }) {
   const teacher = role === 'Enseignant'
   const admin = role === 'Administrateur'
   const staff = role === 'Agent administratif'
@@ -105,7 +106,7 @@ function Overview({ role, data }) {
         : <Shortcut href={staff ? '/traitement' : '/demandes'} icon={staff ? ClipboardList : Files}
             label={staff ? 'À traiter' : 'Mes demandes'} value={staff ? pending : total} />}
       <Shortcut href="/annonces" icon={Megaphone} label="Annonces publiées" value={data.announcement_count} />
-      <Shortcut href="/notifications" icon={Bell} label="Notifications non lues" value={data.unread_count} />
+      <Shortcut href="/notifications" icon={Bell} label="Notifications non lues" value={unread ?? data.unread_count} />
     </div>
     <div className="overview">
       {teacher ? <Teaching groups={data.groups} /> : <div>
@@ -118,8 +119,12 @@ function Overview({ role, data }) {
   </>
 }
 
-export default function Dashboard({ user, token }) {
+export default function Dashboard({ user, token, notices }) {
   const { data, busy, error, feedback, run } = usePortal(token, api => api('dashboard'))
+  const setUnread = notices.setUnread
+  useEffect(() => {
+    if (data) setUnread(data.unread_count)
+  }, [data, setUnread])
   return <div className="dashboard">
     <div className="welcome">
       <span>{user.role}</span>
@@ -129,6 +134,6 @@ export default function Dashboard({ user, token }) {
       </button>
     </div>
     {feedback}
-    {!busy && !error && data && <Overview role={user.role} data={data} />}
+    {!busy && !error && data && <Overview role={user.role} data={data} unread={notices.unread} />}
   </div>
 }

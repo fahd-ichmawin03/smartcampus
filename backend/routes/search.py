@@ -48,7 +48,8 @@ def search_sql(source, sort):
             FROM visible WHERE moment IS NULL OR moment <= %(snapshot)s
         ), filtered AS (
             SELECT * FROM scoped
-            WHERE (%(status)s = '' OR status = %(status)s)
+            WHERE (%(item_id)s::bigint IS NULL OR id = %(item_id)s)
+              AND (%(status)s = '' OR status = %(status)s)
               AND (%(category)s = '' OR category_id::text = %(category)s)
               AND (%(start)s::date IS NULL OR day >= %(start)s)
               AND (%(end)s::date IS NULL OR day <= %(end)s)
@@ -75,6 +76,7 @@ def search_sql(source, sort):
 @router.get("/{scope}")
 def search(scope: Scope, token: Session, q: str = Query("", max_length=160),
            status: str = Query("", max_length=40), category: str = Query("", max_length=255),
+           item_id: int | None = Query(None, gt=0, le=9223372036854775807),
            start: date | None = None, end: date | None = None,
            sort: Literal["recent", "oldest"] = "recent", page: int = Query(1, ge=1, le=2147483647),
            size: int = Query(5, ge=1, le=50), snapshot: AwareDatetime | None = None):
@@ -100,7 +102,7 @@ def search(scope: Scope, token: Session, q: str = Query("", max_length=160),
         # Re-evaluate all rights on every page, but keep newer additions out of the current result set.
         cutoff = db.execute("SELECT least(%s::timestamptz, now()) AS cutoff", (snapshot,)).fetchone()["cutoff"]
         result = db.execute(search_sql(REQUESTS if requests else ANNOUNCEMENTS, sort), {
-            "uid": user["id"], "role": user["role"], "agent": agent, "mine": mine,
+            "item_id": item_id, "uid": user["id"], "role": user["role"], "agent": agent, "mine": mine,
             "q": q.strip(), "status": status, "category": category, "start": start, "end": end,
             "size": size, "page": page, "snapshot": cutoff,
         }).fetchone()

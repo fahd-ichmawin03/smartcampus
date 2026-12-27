@@ -15,12 +15,13 @@ const defaults = { q: '', category: '', status: '', start: '', end: '', sort: 'r
 const requestStates = ['Soumise', 'En cours', 'En attente de précision', 'Complétée', 'Rejetée']
 const articleStates = ['Brouillon', 'Publiée', 'Archivée']
 
-export function useSearch(token, scope, onChange) {
+export function useSearch(token, scope, onChange, itemId) {
   const [params, setParams] = useState(defaults)
   const [revision, refresh] = useState(0)
   const [response, setResponse] = useState(null)
   const top = useRef(null)
   const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== ''))
+  if (itemId) query.set('item_id', itemId)
   const path = 'search/' + scope + '?' + query
   const key = revision + ':' + path
   const invalid = Boolean(params.start && params.end && params.start > params.end)
@@ -29,7 +30,7 @@ export function useSearch(token, scope, onChange) {
   const error = invalid ? 'La date de fin ne peut pas précéder la date de début.' : current?.error
 
   useEffect(() => {
-    if (invalid) return
+    if (!scope || invalid) return
     const controller = new AbortController()
     const timer = setTimeout(async () => {
       try {

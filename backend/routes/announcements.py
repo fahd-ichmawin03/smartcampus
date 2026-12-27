@@ -131,9 +131,9 @@ def publish(item_id: int, form: Change, token: Session):
                       version = version + 1 WHERE id = %s RETURNING id, status, version""", (item_id,)
         ).fetchone()
         db.execute(
-            """INSERT INTO notifications(recipient_id, message)
-               SELECT id, %s FROM auth_users WHERE is_active AND role = ANY(%s)""",
-            ("Nouvelle annonce · " + item["title"], item["audience"]),
+            """INSERT INTO notifications(recipient_id, announcement_id, message)
+               SELECT id, %s, %s FROM auth_users WHERE is_active AND role = ANY(%s)""",
+            (item_id, "Nouvelle annonce · " + item["title"], item["audience"]),
         )
         return result
 
