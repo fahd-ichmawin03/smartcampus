@@ -1,5 +1,5 @@
 import React from 'react'
-import { Bell, ClipboardList, Files, Megaphone, RefreshCw, Users } from 'lucide-react'
+import { Bell, BookOpen, ClipboardList, Files, Megaphone, RefreshCw, Users } from 'lucide-react'
 import { dateTime, usePortal } from './usePortal'
 import './dashboard.css'
 
@@ -76,7 +76,20 @@ function Announcements({ items }) {
   </section>
 }
 
+function Teaching({ groups }) {
+  return <section className="panel">
+    <h2>Mes cours et groupes</h2>
+    {!groups.length && <p className="muted">Aucun groupe attribué pour le moment.</p>}
+    {groups.map(group => <div key={group.id} className="entry row">
+      <div><strong>{group.course}</strong><br />{group.name}</div>
+      <span className="badge">{group.resource_count} ressource{group.resource_count > 1 && 's'}</span>
+    </div>)}
+    <a className="more" href="/cours">Accéder aux ressources</a>
+  </section>
+}
+
 function Overview({ role, data }) {
+  const teacher = role === 'Enseignant'
   const admin = role === 'Administrateur'
   const staff = role === 'Agent administratif'
   const counts = data.requests_by_status
@@ -84,7 +97,9 @@ function Overview({ role, data }) {
   const pending = (counts['Soumise'] ?? 0) + (counts['En cours'] ?? 0)
   return <>
     <div className="metrics">
-      {admin
+      {teacher
+        ? <Shortcut href="/cours" icon={BookOpen} label="Mes groupes" value={data.groups.length} />
+        : admin
         ? <Shortcut href="/admin/comptes" icon={Users} label="Comptes actifs"
             value={data.accounts.reduce((sum, account) => sum + account.active, 0)} />
         : <Shortcut href={staff ? '/traitement' : '/demandes'} icon={staff ? ClipboardList : Files}
@@ -93,11 +108,11 @@ function Overview({ role, data }) {
       <Shortcut href="/notifications" icon={Bell} label="Notifications non lues" value={data.unread_count} />
     </div>
     <div className="overview">
-      <div>
+      {teacher ? <Teaching groups={data.groups} /> : <div>
         <Distribution counts={counts} total={total}
           title={admin ? 'Demandes du campus' : staff ? 'Demandes de mes services' : 'Mes demandes par état'} />
         {admin ? <AccountsSummary accounts={data.accounts} /> : <Requests items={data.requests} staff={staff} />}
-      </div>
+      </div>}
       <Announcements items={data.announcements} />
     </div>
   </>

@@ -1,8 +1,8 @@
 import React from 'react'
 import { usePortal } from './usePortal'
+import { roles } from './roles'
 
 const agentRole = 'Agent administratif'
-const roles = ['Étudiant', agentRole, 'Administrateur']
 
 function RoleSelect({ initial = roles[0], label = 'Rôle' }) {
   return <select name="role" aria-label={label} defaultValue={initial}>

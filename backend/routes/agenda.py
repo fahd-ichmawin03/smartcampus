@@ -13,7 +13,7 @@ from ..campus import Form, Session, Version, transaction
 router = APIRouter(prefix="/api/agenda", tags=["Agenda de démonstration"])
 CAMPUS = ZoneInfo("Africa/Casablanca")
 Kind = Literal["Cours", "Examen", "Événement"]
-Audience = Literal["Campus", "Étudiant", "Agent administratif", "Administrateur", "Privé"]
+Audience = Literal["Campus", "Étudiant", "Enseignant", "Agent administratif", "Administrateur", "Privé"]
 
 
 SingleLine = Annotated[str, Field(max_length=160, pattern=r"^[^\x00-\x1f\x7f]+$")]

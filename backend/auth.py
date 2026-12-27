@@ -18,6 +18,7 @@ INVALID_CREDENTIALS = "Mot de passe ou e-mail incorrect"
 
 class Role(str, Enum):
     STUDENT = "Étudiant"
+    TEACHER = "Enseignant"
     STAFF = "Agent administratif"
     ADMIN = "Administrateur"
 
@@ -232,6 +233,7 @@ def update_account(account_id: int, change: AccountUpdate):
             if role == Role.STAFF and change.role != Role.STAFF:
                 db.execute("DELETE FROM agent_request_permissions WHERE agent_id = %s", (account_id,))
             if role != change.role or (active and not change.is_active):
+                db.execute("DELETE FROM course_members WHERE user_id = %s", (account_id,))
                 db.execute("DELETE FROM auth_sessions WHERE user_id = %s", (account_id,))
     except (DatabaseNotConfigured, psycopg.Error):
         raise unavailable() from None

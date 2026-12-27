@@ -18,7 +18,7 @@ Remove-Item Env:POSTGRES_PASSWORD
 
 `create-user` demande le mot de passe du compte deux fois, sans écho. Utiliser au moins 12 caractères. Pour toute nouvelle commande Compose, renseigner à nouveau `POSTGRES_PASSWORD` dans le terminal. Si le volume PostgreSQL existe déjà, saisir le mot de passe actuellement configuré sur le rôle. La variable d’environnement initialise uniquement un volume neuf.
 
-La commande `init-db` met aussi à jour une base du sprint 1. Les comptes existants reçoivent le rôle « Étudiant ». Pour un nouveau compte, `create-user` utilise ce même rôle par défaut. Pour choisir un rôle, ajouter par exemple `--role "Agent administratif"` ou `--role "Administrateur"` à la commande.
+La commande `init-db` met aussi à jour une base du sprint 1. Les comptes existants reçoivent le rôle « Étudiant ». Pour un nouveau compte, `create-user` utilise ce même rôle par défaut. Pour choisir un rôle, ajouter par exemple `--role "Enseignant"`, `--role "Agent administratif"` ou `--role "Administrateur"` à la commande.
 
 ## Lancer le frontend en développement
 
@@ -42,17 +42,20 @@ Ouvrir [SmartCampus](http://localhost:5173). Vite transmet les appels `/api` à 
 | `GET /api/dashboard` | Avec la session Bearer, charger la [synthèse par rôle](#tableau-de-bord-par-rôle) et les trois dernières annonces visibles. |
 | `GET /api/agenda` et `GET /api/agenda/export.ics` | [Agenda de démonstration](docs/SCRUM-33/README.md) et export des événements visibles sur la période filtrée. |
 | `POST /api/agenda` et `PUT /api/agenda/{id}` | Créer ou modifier un événement selon les droits de démonstration. |
+| `GET /api/groups` et `GET, POST /api/groups/{id}/resources` | [Cours et ressources par groupe](docs/SCRUM-34/README.md). La publication est réservée aux enseignants affectés. |
+| `GET, POST /api/admin/groups` et `PUT, DELETE /api/admin/groups/{id}/members/{user_id}` | Créer des groupes et attribuer ou retirer les accès depuis l’espace administrateur. |
 | `GET /api/database-check` | Vérifier la connexion PostgreSQL et obtenir le nom de la base. |
 
 Les mots de passe sont hachés avec scrypt et un sel aléatoire. PostgreSQL conserve l’empreinte des jetons et enregistre un événement dans `auth_security_events` au troisième échec consécutif pour un e-mail. Une connexion réussie remet le compteur à zéro.
 
 ## Tableau de bord par rôle
 
-Après connexion, la page `/` charge `GET /api/dashboard`. Le serveur déduit le rôle et l’identité de la session. Les paramètres de l’URL ne changent pas le périmètre. Aucune migration supplémentaire n’est nécessaire sur le schéma du sprint 3.
+Après connexion, la page `/` charge `GET /api/dashboard`. Le serveur déduit le rôle et l’identité de la session. Les paramètres de l’URL ne changent pas le périmètre. Exécuter `python -m backend.manage_auth init-db` avant d’utiliser les services pédagogiques.
 
 | Rôle | Répartition des demandes | Raccourci principal et aperçu |
 | --- | --- | --- |
 | Étudiant | Ses propres demandes | **Mes demandes** affiche le total et donne accès au dépôt. L’aperçu liste les trois derniers dossiers. |
+| Enseignant | Aucune demande administrative | **Mes groupes** ouvre les cours attribués et leurs ressources. |
 | Agent administratif | Tous les états des types habilités | **À traiter** compte les demandes soumises et en cours. La file montre les trois plus anciennes de ces demandes. Les dossiers qui attendent une précision restent dans le graphique. |
 | Administrateur | Totaux du campus par état, sans dossiers individuels | **Comptes actifs** ouvre la gestion des comptes. La synthèse indique les effectifs actifs et totaux par rôle. |
 

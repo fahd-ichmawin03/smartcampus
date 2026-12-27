@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Bell, CalendarDays, ClipboardList, Files, GraduationCap,
+import { Bell, BookOpen, CalendarDays, ClipboardList, Files, GraduationCap,
   House, LogOut, Megaphone, Menu, ShieldCheck, UserRound, Users, X } from 'lucide-react'
 import Accounts from './Accounts'
 import Dashboard from './Dashboard'
@@ -15,7 +15,7 @@ const pages = [
 
 const icons = {
   '/': House, '/annonces': Megaphone, '/demandes': Files, '/traitement': ClipboardList,
-  '/agenda': CalendarDays, '/notifications': Bell, '/admin/comptes': Users, '/profil': UserRound,
+  '/cours': BookOpen, '/agenda': CalendarDays, '/notifications': Bell, '/admin/comptes': Users, '/profil': UserRound,
 }
 
 export function Brand() {
@@ -63,7 +63,7 @@ export function Portal({ user, token, logout, busy, message }) {
   const drawer = useRef(null)
   const content = useRef(null)
   const [path, setPath] = useState(window.location.pathname)
-  const links = pages.filter(page => !page.role || page.role === user.role)
+  const links = pages.filter(page => page.roles ? page.roles.includes(user.role) : !page.role || page.role === user.role)
   const active = links.find(page => page.path === path) || links[0]
   const Page = active.default
 

@@ -1,7 +1,8 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 from ..auth import Role
 from ..campus import Session, transaction
+from .courses import assigned_groups
 
 router = APIRouter(prefix="/api/dashboard", tags=["Tableau de bord"])
 
@@ -42,10 +43,8 @@ def request_summary(db, user):
 @router.get("")
 def dashboard(token: Session):
     with transaction(token) as (db, user):
-        if user["role"] not in (Role.STUDENT, Role.STAFF, Role.ADMIN):
-            raise HTTPException(403, "Tableau de bord indisponible pour ce rôle.")
-
-        counts, items = request_summary(db, user)
+        teacher = user["role"] == Role.TEACHER
+        counts, items = ({}, []) if teacher else request_summary(db, user)
         announcements = db.execute(
             """SELECT a.id, a.title, a.body, a.published_at, c.label AS category,
                       count(*) OVER () AS total
@@ -65,6 +64,8 @@ def dashboard(token: Session):
             "announcement_count": announcements[0]["total"] if announcements else 0,
             "announcements": [{k: v for k, v in row.items() if k != "total"} for row in announcements],
         }
+        if teacher:
+            result["groups"] = assigned_groups(db, user)
         if user["role"] == Role.ADMIN:
             result["accounts"] = db.execute(
                 """SELECT role, count(*) AS total, count(*) FILTER (WHERE is_active) AS active
