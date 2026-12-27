@@ -4,28 +4,36 @@ export function dateTime(value) {
   return new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+export async function portalRequest(token, path, method = 'GET', body, signal) {
+  const response = await fetch('/api/' + path, {
+    method, signal, cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body),
+  })
+  if (response.status === 401 || response.status === 403) {
+    window.location.replace('/')
+    throw new Error('Session indisponible.')
+  }
+  if (!response.ok) {
+    const { detail } = await response.json()
+    throw new Error(typeof detail === 'string' ? detail : 'Vérifiez les champs du formulaire.')
+  }
+  if (response.headers.get('Content-Type')?.startsWith('text/calendar')) return response.blob()
+  if (response.status !== 204) return response.json()
+}
+
+export function portalError(error) {
+  return error instanceof TypeError || error instanceof SyntaxError
+    ? 'Service indisponible. Vérifiez votre connexion et réessayez.' : error.message
+}
+
 export function usePortal(token, load) {
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
-  async function api(path, method = 'GET', body) {
-    const response = await fetch('/api/' + path, {
-      method, cache: 'no-store',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: body && JSON.stringify(body),
-    })
-    if (response.status === 401 || response.status === 403) {
-      window.location.replace('/')
-      throw new Error('Session indisponible.')
-    }
-    if (!response.ok) {
-      const { detail } = await response.json()
-      throw new Error(typeof detail === 'string' ? detail : 'Vérifiez les champs du formulaire.')
-    }
-    if (response.status !== 204) return response.json()
-  }
+  const api = (path, method, body) => portalRequest(token, path, method, body)
 
   async function run(action) {
     setBusy(true)
@@ -35,8 +43,7 @@ export function usePortal(token, load) {
       if (action) setMessage(await action(api))
       setData(await load(api))
     } catch (e) {
-      setError(e instanceof TypeError || e instanceof SyntaxError
-        ? 'Service indisponible. Vérifiez votre connexion et réessayez.' : e.message)
+      setError(portalError(e))
     } finally { setBusy(false) }
   }
 

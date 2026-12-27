@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { Bell, ClipboardList, Files, GraduationCap,
+import { Bell, CalendarDays, ClipboardList, Files, GraduationCap,
   House, LogOut, Megaphone, Menu, ShieldCheck, UserRound, Users, X } from 'lucide-react'
 import Accounts from './Accounts'
 import Dashboard from './Dashboard'
@@ -14,7 +14,7 @@ const pages = [
 
 const icons = {
   '/': House, '/annonces': Megaphone, '/demandes': Files, '/traitement': ClipboardList,
-  '/notifications': Bell, '/admin/comptes': Users, '/profil': UserRound,
+  '/agenda': CalendarDays, '/notifications': Bell, '/admin/comptes': Users, '/profil': UserRound,
 }
 
 export function Brand() {

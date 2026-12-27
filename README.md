@@ -40,6 +40,8 @@ Ouvrir [SmartCampus](http://localhost:5173). Vite transmet les appels `/api` à 
 | `GET /api/me` | Envoyer `Authorization: Bearer <jeton>` pour obtenir l’identifiant, l’e-mail et le rôle du compte actif. |
 | `POST /api/logout` | Envoyer le même en-tête. L’API révoque la session et renvoie `204`. Répéter la requête avec le même jeton renvoie aussi `204`. |
 | `GET /api/dashboard` | Avec la session Bearer, charger la [synthèse par rôle](#tableau-de-bord-par-rôle) et les trois dernières annonces visibles. |
+| `GET /api/agenda` et `GET /api/agenda/export.ics` | [Agenda de démonstration](docs/SCRUM-33/README.md) et export des événements visibles sur la période filtrée. |
+| `POST /api/agenda` et `PUT /api/agenda/{id}` | Créer ou modifier un événement selon les droits de démonstration. |
 | `GET /api/database-check` | Vérifier la connexion PostgreSQL et obtenir le nom de la base. |
 
 Les mots de passe sont hachés avec scrypt et un sel aléatoire. PostgreSQL conserve l’empreinte des jetons et enregistre un événement dans `auth_security_events` au troisième échec consécutif pour un e-mail. Une connexion réussie remet le compteur à zéro.
