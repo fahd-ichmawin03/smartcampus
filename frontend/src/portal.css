@@ -104,9 +104,6 @@ article, .panel {
 .badge { display: inline-block; padding: .3rem .75rem; border-radius: 2rem; color: #12534d; background: #d8f5ef; font-size: .9rem; font-weight: 700; }
 .badge[data-state="En attente de précision"] { color: #794310; background: #fff0ca; }
 .badge[data-state="Rejetée"] { color: #822e20; background: #f9e6df; }
-.timeline { border-left: 2px solid #a3bde7; padding-left: 1.25rem; margin-left: .5rem; }
-.timeline li { list-style: disc; padding: .3rem; }
-.timeline li::marker { color: var(--blue); }
 @media (min-width: 56rem) {
   .shell { display: grid; grid-template-columns: 17rem 1fr; }
   aside.sidebar { display: flex; }

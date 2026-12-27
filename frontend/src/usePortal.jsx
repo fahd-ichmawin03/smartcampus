@@ -14,7 +14,7 @@ export async function portalRequest(token, path, method = 'GET', body, signal) {
     },
     body: multipart ? body : body && JSON.stringify(body),
   })
-  if (response.status === 401 || response.status === 403) {
+  if (response.status === 401 || (response.status === 403 && !path.startsWith('search/'))) {
     window.location.replace('/')
     throw new Error('Session indisponible.')
   }

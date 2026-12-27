@@ -1,0 +1,42 @@
+.service-search { margin-top: 1.35rem; scroll-margin-top: 1rem; }
+.search-panel { background: white; padding: 1rem; border-radius: var(--radius); margin: 0; }
+.search-tools, .pagination, .pagination > div { display: flex; align-items: center; gap: .75rem; }
+.search-tools select, .pagination select { width: auto; margin: 0; }
+.query-field { position: relative; flex: 1; }
+.query-field svg { position: absolute; left: .85rem; top: calc(50% - 10px); color: var(--muted); }
+.query-field input { padding-left: 2.65rem; margin: 0; font-weight: 500; }
+.search-tools button[aria-expanded=true] { background: #e6efff; color: #133f94; border-color: var(--blue); }
+.search-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.1rem;
+}
+.search-fields :is(input,select) { margin-bottom: 0; font-weight: 500; }
+.search-panel p { margin-bottom: 0; }
+.search-count { color: var(--muted); margin-block: .7rem; min-height: 2.8rem; font-weight: 650; }
+.search-count button, .copy-action.secondary { border-color: transparent; color: var(--blue); background: transparent; }
+.search-count button:hover, .copy-action.secondary:hover { background: #e6efff; }
+.pagination { flex-wrap: wrap; justify-content: space-between; margin-top: 1.4rem; }
+.pagination button { padding: .55rem; }
+.request-card .reference { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.request-card .reference button { padding-inline: .35rem; }
+.request-card .services-actions { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.timeline { list-style: none; margin: 1.35rem 0 1.6rem .55rem; padding: 0 0 0 1.5rem; border-left: 2px solid #b3c9e2; }
+.timeline li { position: relative; padding-bottom: 1.3rem; }
+.timeline li:last-child { padding-bottom: 0; }
+.timeline li::before {
+  content: ""; position: absolute; top: .4rem; left: -1.95rem; width: .75rem; height: .75rem;
+  border-radius: 50%; background: #6883a5; box-shadow: 0 0 0 4px white;
+}
+.timeline li:last-child::before { background: #007468; box-shadow: 0 0 0 4px #d8f5ef; }
+.timeline .copy { background: #f3f6fb; padding: .75rem 1rem; border-radius: .65rem; margin: .55rem 0 0; }
+@media (max-width: 48rem) {
+  .search-tools { flex-wrap: wrap; }
+  .query-field { flex-basis: 100%; }
+  .search-tools select { flex: 1 1 9rem; }
+  .search-tools button { flex: 1 1 auto; }
+  .search-fields { gap: .75rem; }
+  .pagination { justify-content: center; }
+  .request-card .services-actions button { flex: 1 1 auto; }
+}
