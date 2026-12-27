@@ -1,5 +1,5 @@
 import React from 'react'
-import { ArrowRight, ArrowUpRight, Bell, ClipboardList, Files, Megaphone, RefreshCw, Users } from 'lucide-react'
+import { Bell, ClipboardList, Files, Megaphone, RefreshCw, Users } from 'lucide-react'
 import { dateTime, usePortal } from './usePortal'
 import './dashboard.css'
 
@@ -9,7 +9,6 @@ function Shortcut({ href, icon: Icon, label, value }) {
   return <a className="metric" href={href}>
     <Icon size={24} aria-hidden />
     <span>{label}<strong>{value}</strong></span>
-    <ArrowUpRight size={19} aria-hidden />
   </a>
 }
 
@@ -39,7 +38,7 @@ function AccountsSummary({ accounts }) {
     {accounts.map(({ role, active, total }) => <div key={role} className="row entry">
       <span>{role}</span><strong>{active} sur {total}</strong>
     </div>)}
-    <a className="more" href="/admin/comptes">Gérer les comptes <ArrowRight aria-hidden size={17} /></a>
+    <a className="more" href="/admin/comptes">Gérer les comptes</a>
   </section>
 }
 
@@ -56,7 +55,7 @@ function Requests({ items, staff }) {
       <span className="badge" data-state={item.status}>{item.status}</span>
     </div>)}
     <a className="more" href={staff ? '/traitement' : '/demandes'}>
-      {staff ? 'Ouvrir le traitement' : 'Accéder à mes demandes'} <ArrowRight aria-hidden size={17} />
+      {staff ? 'Ouvrir le traitement' : 'Accéder à mes demandes'}
     </a>
   </section>
 }
@@ -73,7 +72,7 @@ function Announcements({ items }) {
       <h3>{item.title}</h3>
       <p className="copy">{item.body}</p>
     </div>)}
-    <a className="more" href="/annonces">Toutes les annonces <ArrowRight aria-hidden size={17} /></a>
+    <a className="more" href="/annonces">Toutes les annonces</a>
   </section>
 }
 
