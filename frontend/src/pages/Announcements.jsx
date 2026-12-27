@@ -60,14 +60,14 @@ function Editor({ item, close, categories, busy, run }) {
       {categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
     </select></label>
     <label>Contenu<textarea name="body" rows="5" required maxLength="5000" defaultValue={item.body} /></label>
-    <fieldset disabled={published} onChange={() => setMissingAudience(false)}>
+    <fieldset aria-describedby={missingAudience ? 'audience-error' : undefined} disabled={published} onChange={() => setMissingAudience(false)}>
       <legend>{published ? 'Audience fixée à la publication' : 'Audience · au moins un rôle'}</legend>
       {roles.map(role => <label className="request-permission" key={role}>
         <input type="checkbox" name="audience" value={role} defaultChecked={item.audience?.includes(role)} />
         {role}
       </label>)}
     </fieldset>
-    {missingAudience && <p role="alert" className="error">Sélectionnez au moins un rôle.</p>}
+    {missingAudience && <p id="audience-error" role="alert" className="error">Sélectionnez au moins un rôle.</p>}
     <div className="actions">
       <button disabled={busy}>{item.id ? 'Enregistrer' : 'Enregistrer le brouillon'}</button>
       <button type="button" className="secondary" onClick={close}>Annuler</button>
@@ -115,14 +115,14 @@ export default function Announcements({ token, user }) {
         {[...new Set(items.map(item => item.category))].map(name => <option key={name}>{name}</option>)}
       </select>
     </label></div>}
-    {data && !visible.length && <p>{mine ? 'Aucune annonce dans cette sélection.' : 'Aucune annonce publiée dans cette sélection.'}</p>}
+    {data && !visible.length && <p className="empty">{mine ? 'Aucune annonce dans cette sélection.' : 'Aucune annonce publiée dans cette sélection.'}</p>}
     {visible.map(item => <article key={item.id}>
       <div className="row">
         <span className="badge">{item.category}</span>
         {mine && <strong>{item.status}</strong>}
         {item.published_at && <time>{dateTime(item.published_at)}</time>}
       </div>
-      <h3>{item.title}</h3>
+      <h2>{item.title}</h2>
       <p className="copy">{item.body}</p>
       {mine && <p className="muted">{item.audience.join(' · ')}</p>}
       {mine && !editing && item.status !== 'Archivée' && <div className="actions">

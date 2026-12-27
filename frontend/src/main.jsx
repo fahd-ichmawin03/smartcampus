@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import './style.css'
-import Accounts from './Accounts'
-import { Portal } from './Portal'
+import { Brand, Portal } from './Portal'
 
 const sessionKey = 'smartcampus.session'
 const unavailable = 'Le service de connexion est indisponible. Réessayez dans un instant.'
@@ -94,49 +92,28 @@ function App() {
     }
   }
 
-  const profile = window.location.pathname === '/profil'
+  if (user) return <Portal user={user} token={sessionStorage.getItem(sessionKey)}
+    busy={busy} logout={logout} message={message} />
 
-  return (
-    <>
-      <header><span className="mark" aria-hidden="true">S</span>
-        <a href="/" style={{ color: 'inherit', textDecoration: 'none' }}>SmartCampus</a>
-      </header>
-      {user?.role === 'Administrateur' && window.location.pathname === '/admin/comptes' ? (
-        <Accounts token={sessionStorage.getItem(sessionKey)} />
-      ) : user && !profile ? (
-        <>
-          {message && <p className="error" role="alert">{message}</p>}
-          <Portal user={user} token={sessionStorage.getItem(sessionKey)} busy={busy} logout={logout} />
-        </>
-      ) : <main>
-        <section aria-labelledby="heading">
-          <h1 id="heading">{user ? 'Mon profil' : 'Connexion'}</h1>
-          {user ? (
-            <>
-              <dl>
-                <dt>E-mail</dt><dd>{user.email}</dd>
-                <dt>Rôle</dt><dd>{user.role}</dd>
-              </dl>
-              <p><a href="/">Retour à mon espace</a></p>
-              <button onClick={logout} disabled={busy}>Se déconnecter</button>
-            </>
-          ) : sessionStorage.getItem(sessionKey) ? (
-            busy ? <p role="status">Vérification de votre session…</p> :
-              <button onClick={restore}>Réessayer</button>
-          ) : (
-            <form onSubmit={login}>
-              <label htmlFor="email">E-mail</label>
-              <input id="email" name="email" type="email" autoComplete="username" maxLength="254" required />
-              <label htmlFor="password">Mot de passe</label>
-              <input id="password" name="password" type="password" autoComplete="current-password" maxLength="1024" required />
-              <button disabled={busy}>Se connecter <span aria-hidden="true">→</span></button>
-            </form>
-          )}
-          {message && <p className="error" role="alert">{message}</p>}
-        </section>
-      </main>}
-    </>
-  )
+  return <main className="login">
+    <section>
+      <Brand />
+      <h1>Connexion</h1>
+      {sessionStorage.getItem(sessionKey) ? (
+        busy ? <p role="status">Vérification de votre session…</p> :
+          <button onClick={restore}>Réessayer</button>
+      ) : (
+        <form onSubmit={login}>
+          <label htmlFor="email">E-mail</label>
+          <input id="email" name="email" type="email" autoComplete="username" maxLength="254" required />
+          <label htmlFor="password">Mot de passe</label>
+          <input id="password" name="password" type="password" autoComplete="current-password" maxLength="1024" required />
+          <button disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</button>
+        </form>
+      )}
+      {message && <p role="alert">{message}</p>}
+    </section>
+  </main>
 }
 
 createRoot(document.getElementById('root')).render(<App />)

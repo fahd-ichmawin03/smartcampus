@@ -92,7 +92,7 @@ export default function RequestList({ token, agent = false }) {
     </div>
     {feedback}
     {data && !agent && <Submission types={data.types} busy={busy} run={run} select={select} />}
-    {data && !data.items.length && <p>{agent ? 'Aucune demande pour vos habilitations.' : 'Aucune demande déposée.'}</p>}
+    {data && !data.items.length && <p className="empty">{agent ? 'Aucune demande pour vos habilitations.' : 'Aucune demande déposée.'}</p>}
     {data?.items.map(item => <article key={item.id}>
       <div className="row">
         <div>
