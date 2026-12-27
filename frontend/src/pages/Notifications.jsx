@@ -10,7 +10,7 @@ export const order = 3
 const filters = [['all', 'Toutes'], ['unread', 'Non lues'], ['read', 'Lues']]
 const icons = { request: Files, announcement: Megaphone, info: Bell }
 
-function Notice({ item, agent, busy, refresh }) {
+function Notice({ item, agent, busy, refresh, openPage }) {
   const Icon = icons[item.kind] || Bell
   const request = item.request_id != null
   const announcement = item.announcement_id != null
@@ -18,6 +18,16 @@ function Notice({ item, agent, busy, refresh }) {
   const heading = request ? item.request_type : announcement ? item.announcement_title : item.message
   const link = request ? (agent ? '/traitement' : '/demandes') + '?id=' + item.request_id :
     announcement ? '/annonces?id=' + item.announcement_id : null
+
+  async function openNotice(event) {
+    if (item.read_at) return
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button === 1) {
+      refresh(item.id)
+      return
+    }
+    event.preventDefault()
+    if (await refresh(item.id, { opening: true })) openPage(link)
+  }
 
   return <article className="notice" data-unread={!item.read_at}>
     <span className="notice-icon" data-kind={item.kind}><Icon size={22} aria-hidden /></span>
@@ -32,9 +42,10 @@ function Notice({ item, agent, busy, refresh }) {
         <span aria-hidden>{summary}</span><span className="notice-sr">{item.message}</span>
       </p>}
       {(link || !item.read_at) && <div className="notice-actions">
-        {link && <a href={link}>{request ? 'Ouvrir le dossier' : 'Voir l’annonce'}
+        {link && <a className="notice-primary" href={link} onClick={openNotice}
+          onAuxClick={event => { if (event.button === 1) openNotice(event) }}>{request ? 'Ouvrir le dossier' : 'Voir l’annonce'}
           <span className="notice-sr"> · {heading}</span></a>}
-        {!item.read_at && <button disabled={busy} onClick={() => refresh(item.id)}>
+        {!item.read_at && <button className={link ? 'notice-read' : 'notice-primary'} disabled={busy} onClick={() => refresh(item.id)}>
           <Check aria-hidden size={17} />Marquer comme lue<span className="notice-sr"> · {heading}</span>
         </button>}
       </div>}
@@ -42,7 +53,7 @@ function Notice({ item, agent, busy, refresh }) {
   </article>
 }
 
-export default function Notifications({ notices, user }) {
+export default function Notifications({ notices, user, openPage }) {
   const { items, busy, error, message, refresh, unread } = notices
   const [state, setState] = useState('all')
   const [kind, setKind] = useState('')
@@ -95,7 +106,7 @@ export default function Notifications({ notices, user }) {
         </button>}
       </div> : <div className="notice-list" aria-busy={busy}>
         {visible.map(item => <Notice key={item.id} item={item} busy={busy}
-          agent={user.role === 'Agent administratif'} refresh={refresh} />)}
+          agent={user.role === 'Agent administratif'} refresh={refresh} openPage={openPage} />)}
       </div>}
     </>}
   </div>

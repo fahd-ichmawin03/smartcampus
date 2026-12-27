@@ -49,21 +49,56 @@ class NotificationBrowserTests(BrowserCase):
         self.visit(self.agent, "/notifications")
         p.get_by_role("link", name="Ouvrir le dossier").click()
         expect(p.locator(".request-card")).to_contain_text(item["reference"])
+        expect(p.locator("aside .nav-count")).to_have_count(0)
+        stamp = self.call("GET", "notifications", self.agent)[0]["read_at"]
+        self.assertIsNotNone(stamp)
         p.get_by_role("link", name="Retour aux notifications").click()
         link = p.get_by_role("link", name="Ouvrir le dossier")
         expect(link).to_be_visible()
+        expect(p.locator(".notice-state")).to_have_text("Lue")
         with connect() as db:
             db.execute("DELETE FROM agent_request_permissions WHERE agent_id = %s", (self.agent_id,))
         link.click()
         expect(p.get_by_role("alert")).to_contain_text("introuvable")
         expect(p.locator(".request-card")).to_have_count(0)
+        self.assertEqual(self.call("GET", "notifications", self.agent)[0]["read_at"], stamp)
         p.go_back()
         expect(p.locator(".notice")).to_contain_text("indisponible")
         expect(link).to_have_count(0)
         self.publish()
         self.visit(self.student, "/notifications")
-        p.get_by_role("link", name="Voir l’annonce").click()
+        p.get_by_role("link", name="Voir l’annonce").press("Enter")
         expect(p.locator("article")).to_contain_text("Rendez-vous à 14 h")
+        self.assertEqual(self.call("GET", "notifications/unread-count", self.student)["unread_count"], 0)
+        self.assertEqual(self.call("GET", "notifications/unread-count", self.other)["unread_count"], 1)
+
+    def test_mobile_card_click_persists_read_and_recovers_from_error(self):
+        p = self.page
+        p.set_viewport_size({"width": 390, "height": 800})
+        self.publish()
+        with connect() as db:
+            db.execute("INSERT INTO notifications(recipient_id, message) VALUES (%s, 'Information')",
+                       (self.student_id,))
+        self.visit(self.student, "/notifications")
+        expect(p.locator(".notice-toolbar .nav-count")).to_have_text("2")
+        p.locator(".notice").first.click(position={"x": 22, "y": 22})
+        expect(p.locator(".notice-state")).to_have_text(["Lue", "Non lue"])
+        expect(p.locator(".notice-toolbar .nav-count")).to_have_text("1")
+        p.get_by_role("button", name="Non lues").click()
+        expect(p.locator(".notice")).to_have_count(1)
+        p.route("**/api/notifications/*/read", lambda route: route.abort(), times=1)
+        p.locator(".notice").click(position={"x": 22, "y": 22})
+        expect(p.get_by_role("alert")).to_contain_text("indisponible")
+        expect(p.locator(".notice-state")).to_have_text("Non lue")
+        p.locator(".notice").click(position={"x": 22, "y": 22})
+        expect(p.locator("article")).to_contain_text("Rendez-vous à 14 h")
+        expect(p.locator("dialog .nav-count")).to_have_count(0)
+        p.get_by_role("link", name="Retour aux notifications").click()
+        expect(p.locator(".notice-state")).to_have_text(["Lue", "Lue"])
+        p.reload()
+        expect(p.locator(".notice-toolbar .nav-count")).to_have_text("0")
+        p.get_by_role("button", name="Non lues").click()
+        expect(p.locator(".empty")).to_contain_text("Toutes vos notifications ont été lues")
 
     def test_error_retry_refresh_without_navigation_and_expired_session(self):
         p = self.page

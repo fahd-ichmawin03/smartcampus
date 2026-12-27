@@ -33,9 +33,15 @@
 .notice-hint { margin: 0 0 .8rem; }
 .notice-list { background: white; border: 1px solid var(--line); border-radius: var(--radius); }
 .notice {
+  position: relative;
   display: flex; gap: 1rem; margin: 0; padding: 1.35rem;
   border: none; border-radius: 0; box-shadow: none; background: transparent;
 }
+/* Extend the primary link or button across its card, leaving the separate read action accessible. */
+.notice-primary::after { content: ""; position: absolute; inset: 0; }
+.notice-read { position: relative; z-index: 1; }
+.notice:has(.notice-primary:hover) { background: #edf4ff; }
+.notice:has(.notice-primary:focus-visible) { outline: 2px solid var(--blue); outline-offset: -2px; }
 .notice + .notice { border-top: 1px solid var(--line); }
 .notice:first-child { border-radius: var(--radius) var(--radius) 0 0; }
 .notice:last-child { border-bottom-left-radius: var(--radius); border-bottom-right-radius: var(--radius); }

@@ -89,6 +89,10 @@ export function Portal({ user, token, logout, busy, message }) {
     if (!href || !links.some(page => page.path === href.split('?')[0])) return
 
     event.preventDefault()
+    openPage(href)
+  }
+
+  function openPage(href) {
     if (href !== route) window.history.pushState(null, '', href)
     showPage()
     window.scrollTo(0, 0)
@@ -147,7 +151,7 @@ export function Portal({ user, token, logout, busy, message }) {
       {message && <p role="alert">{message}</p>}
       {Page === Profile
         ? <Profile token={token} links={links} logout={logout} busy={busy} />
-        : <Page key={route} token={token} user={user} target={target} notices={notices} />}
+        : <Page key={route} token={token} user={user} target={target} notices={notices} openPage={openPage} />}
     </main>
   </div>
 }

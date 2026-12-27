@@ -10,7 +10,7 @@ export function useNotifications(token, path) {
   const pending = useRef(null)
   const center = path === '/notifications'
 
-  const refresh = useCallback(async (action, background = false) => {
+  const refresh = useCallback(async (action, { background = false, opening = false } = {}) => {
     if (pending.current) {
       if (background || !pending.current.background) return
       pending.current.controller.abort()
@@ -27,6 +27,12 @@ export function useNotifications(token, path) {
       if (action) {
         const endpoint = action === 'all' ? 'read-all' : action + '/read'
         await portalRequest(token, 'notifications/' + endpoint, 'PUT', undefined, signal)
+        if (signal.aborted) return
+        if (opening) {
+          // The destination fetches the current count. Avoid reloading the inbox before leaving.
+          setUnread(count => Math.max(0, count - 1))
+          return true
+        }
         saved = true
       }
       const result = await portalRequest(token, center ? 'notifications' : 'notifications/unread-count',
@@ -61,7 +67,7 @@ export function useNotifications(token, path) {
     // The dashboard loads its own count alongside its other metrics.
     if (path !== '/') refresh()
     const poll = () => {
-      if (document.visibilityState === 'visible') refresh(null, true)
+      if (document.visibilityState === 'visible') refresh(null, { background: true })
     }
     const timer = setInterval(poll, 60000)
     document.addEventListener('visibilitychange', poll)

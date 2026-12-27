@@ -3,8 +3,8 @@
 Dans **Notifications**, choisir **Toutes**, **Non lues** ou **Lues**, puis sélectionner le type de notification. Les filtres se combinent. Sur mobile, le menu donne accès au même centre.
 
 - Le compteur du menu et la carte de l’accueil indiquent le total des notifications non lues du compte. Le compteur de l’onglet **Non lues** tient compte du type sélectionné.
-- **Marquer comme lue** traite une seule notification. **Tout marquer comme lu** s’applique à l’ensemble du compte, même si des filtres masquent certaines notifications. Une indication le rappelle quand d’autres types contiennent des messages non lus.
-- **Ouvrir le dossier** affiche la demande et son historique. **Voir l’annonce** ouvre la publication précise. Ouvrir un lien conserve l’état de lecture. Utiliser **Retour aux notifications** pour revenir à la liste.
+- **Marquer comme lue** permet de lire une notification sans ouvrir le dossier ou l’annonce. **Tout marquer comme lu** s’applique à l’ensemble du compte, même si des filtres masquent certaines notifications. Une indication le rappelle quand d’autres types contiennent des messages non lus.
+- Cliquer sur la carte ou activer son lien au clavier marque la notification comme lue et ouvre le dossier ou l’annonce. Une carte sans lien passe simplement à l’état **Lue**. Si l’enregistrement échoue, le centre affiche l’erreur et permet de réessayer. **Retour aux notifications** ramène à la liste.
 - Le centre se met à jour après une action, au retour dans l’onglet et toutes les 60 secondes lorsque l’onglet est visible. **Actualiser** conserve les filtres et ne recharge pas la page. En cas d’erreur, une nouvelle tentative permet de vérifier l’état enregistré.
 - Les notifications restent internes au portail. Aucun e-mail ni SMS n’est envoyé.
 
