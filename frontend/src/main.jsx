@@ -95,13 +95,18 @@ function App() {
   if (user) return <Portal user={user} token={sessionStorage.getItem(sessionKey)}
     busy={busy} logout={logout} message={message} />
 
+  if (busy && sessionStorage.getItem(sessionKey)) {
+    return <main className="session-check">
+      <p role="status" className="loading">Vérification de votre session…</p>
+    </main>
+  }
+
   return <main className="login">
     <section>
       <Brand />
       <h1>Connexion</h1>
       {sessionStorage.getItem(sessionKey) ? (
-        busy ? <p role="status">Vérification de votre session…</p> :
-          <button onClick={restore}>Réessayer</button>
+        <button onClick={restore}>Réessayer</button>
       ) : (
         <form onSubmit={login}>
           <label htmlFor="email">E-mail</label>
