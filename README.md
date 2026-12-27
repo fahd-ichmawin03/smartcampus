@@ -142,3 +142,24 @@ python -m unittest discover -s tests -v
 Pour inclure les tests d’intégration, définir `TEST_DATABASE_URL` dans le terminal avec la chaîne de connexion d’une base PostgreSQL de test accessible, puis relancer la commande. Le rôle doit pouvoir créer un schéma. La suite crée un schéma isolé et le supprime après les tests.
 
 Dans Jenkins, injecter `TEST_DATABASE_URL` comme variable secrète du job pour inclure les tests PostgreSQL. Sans cette variable, la suite signale les tests ignorés. Pour vérifier la compilation du portail, exécuter `npm.cmd --prefix frontend ci` puis `npm.cmd --prefix frontend run build` sur Windows.
+
+
+## Salles et réservations (SCRUM-38)
+
+Appliquer `python -m backend.manage_auth init-db`. Depuis **Salles et réservations** (`/salles`), un administrateur renseigne le nom, la capacité, les équipements et les conditions d’accessibilité de chaque salle du campus. Le catalogue démarre vide.
+
+Tout utilisateur connecté peut rechercher un créneau en heure de Casablanca et demander une salle pour un nombre de participants compris entre 1 et sa capacité. Une demande réserve immédiatement le créneau. Deux réservations peuvent se suivre à la même minute. Une annulation libère la salle. Le calendrier journalier permet de consulter les statuts et l’historique.
+
+Le propriétaire consulte et annule ses réservations. Seul un agent administratif habilité pour la salle peut confirmer une demande. Cet agent peut également consulter ou annuler les réservations de cette salle. Le propriétaire et les agents habilités reçoivent les changements de statut dans le centre de notifications. Les autres utilisateurs voient uniquement la disponibilité du créneau.
+
+Un opérateur PostgreSQL peut attribuer une salle à un agent existant avec `psql` en renseignant les variables `room_name` et `agent_email` puis en exécutant la requête suivante. Vérifier qu’une ligne a été insérée lors d’une première habilitation.
+
+```sql
+INSERT INTO room_agents (room_id, agent_id)
+SELECT r.id, u.id FROM rooms r CROSS JOIN auth_users u
+WHERE r.name = :'room_name' AND u.email = :'agent_email'
+  AND u.role = 'Agent administratif' AND u.is_active
+ON CONFLICT DO NOTHING;
+```
+
+Pour retirer cette habilitation, supprimer la ligne correspondante dans `room_agents`. Les droits du calendrier et des opérations sont relus à chaque appel API.
