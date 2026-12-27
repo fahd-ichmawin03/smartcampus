@@ -58,20 +58,8 @@ article, .panel, .shortcuts a {
 .timeline { border-left: 2px solid #a3bde7; padding-left: 1.25rem; margin-left: .5rem; }
 .timeline li { list-style: disc; padding: .3rem; }
 .timeline li::marker { color: var(--blue); }
-.welcome { background: #183f89 url('./campus.svg') no-repeat right bottom / min(44%, 24rem) auto; border-radius: 1.25rem; padding: clamp(1.5rem,4vw,3rem); color: white; }
-.welcome span { font-weight: 700; color: #abf4ea; }
-.welcome h1 { max-width: 52%; margin-top: .65rem; }
-.shortcuts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: 1rem; margin-bottom: 2rem; }
-.shortcuts a { display: flex; align-items: center; gap: .7rem; color: var(--ink); text-decoration: none; font-weight: 750; margin: 0; padding: 1.2rem; }
-.shortcuts a:hover { border-color: var(--blue); }
-.shortcuts svg { color: var(--blue); flex: none; }
-.shortcuts svg:last-child { margin-left: auto; }
 @media (min-width: 56rem) {
   .shell { display: grid; grid-template-columns: 17rem 1fr; }
   aside.sidebar { display: flex; }
   .mobile { display: none; }
-}
-@media (max-width: 45rem) {
-  .welcome { background-size: auto 7rem; padding-bottom: 7rem; }
-  .welcome h1 { max-width: none; }
 }
