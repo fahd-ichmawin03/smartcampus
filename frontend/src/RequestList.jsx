@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { dateTime, usePortal } from './usePortal'
+import Attachments from './Attachments'
 
 function Submission({ types, busy, run, select }) {
   if (!types.length) return <p>Aucun type de demande actif.</p>
@@ -10,7 +11,8 @@ function Submission({ types, busy, run, select }) {
     run(async api => {
       const created = await api('requests', 'POST', fields)
       form.reset()
-      select(null)
+      form.closest('details').open = false
+      select(await api('requests/' + created.id))
       return 'Demande soumise · ' + created.reference
     })
   }
@@ -23,6 +25,7 @@ function Submission({ types, busy, run, select }) {
         </select>
       </label>
       <label>Description<textarea name="description" rows="4" required maxLength="5000" /></label>
+      <p className="muted">La rubrique Justificatifs s’affichera après l’envoi de la demande.</p>
       <button disabled={busy}>Soumettre ma demande</button>
     </form>
   </details>
@@ -106,6 +109,7 @@ export default function RequestList({ token, agent = false }) {
       </div>
       {selected?.id === item.id && <>
         <p className="copy">{selected.description}</p>
+        <Attachments key={selected.version} token={token} requestId={item.id} agent={agent} />
         <h3>Historique</h3>
         <ol className="timeline">
           {selected.history.map(event => <li key={event.version}>

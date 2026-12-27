@@ -4,3 +4,5 @@ pydantic
 psycopg[binary]
 icalendar>=7.3,<8
 tzdata
+Pillow>=12.3,<13
+pikepdf>=10.19,<11
