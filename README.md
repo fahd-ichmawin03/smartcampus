@@ -39,9 +39,24 @@ Ouvrir [SmartCampus](http://localhost:5173). Vite transmet les appels `/api` à 
 | `POST /api/login` | Envoyer un JSON avec `email` et `password`. Une connexion réussie fournit un jeton Bearer valable huit heures. Une tentative avec des identifiants incorrects ou un compte inactif reçoit un `401`. |
 | `GET /api/me` | Envoyer `Authorization: Bearer <jeton>` pour obtenir l’identifiant, l’e-mail et le rôle du compte actif. |
 | `POST /api/logout` | Envoyer le même en-tête. L’API révoque la session et renvoie `204`. Répéter la requête avec le même jeton renvoie aussi `204`. |
+| `GET /api/dashboard` | Avec la session Bearer, charger la [synthèse par rôle](#tableau-de-bord-par-rôle) et les trois dernières annonces visibles. |
 | `GET /api/database-check` | Vérifier la connexion PostgreSQL et obtenir le nom de la base. |
 
 Les mots de passe sont hachés avec scrypt et un sel aléatoire. PostgreSQL conserve l’empreinte des jetons et enregistre un événement dans `auth_security_events` au troisième échec consécutif pour un e-mail. Une connexion réussie remet le compteur à zéro.
+
+## Tableau de bord par rôle
+
+Après connexion, la page `/` charge `GET /api/dashboard`. Le serveur déduit le rôle et l’identité de la session. Les paramètres de l’URL ne changent pas le périmètre. Aucune migration supplémentaire n’est nécessaire sur le schéma du sprint 3.
+
+| Rôle | Répartition des demandes | Raccourci principal et aperçu |
+| --- | --- | --- |
+| Étudiant | Ses propres demandes | **Mes demandes** affiche le total et donne accès au dépôt. L’aperçu liste les trois derniers dossiers. |
+| Agent administratif | Tous les états des types habilités | **À traiter** compte les demandes soumises et en cours. La file montre les trois plus anciennes de ces demandes. Les dossiers qui attendent une précision restent dans le graphique. |
+| Administrateur | Totaux du campus par état, sans dossiers individuels | **Comptes actifs** ouvre la gestion des comptes. La synthèse indique les effectifs actifs et totaux par rôle. |
+
+Les compteurs d’annonces couvrent toutes les publications destinées au rôle, même si seules les trois plus récentes sont affichées. Les notifications non lues sont personnelles. Chaque barre est accompagnée du libellé et de l’effectif correspondant. **Actualiser** recharge les données et permet de réessayer après une erreur. Aucun indicateur n’est affiché pendant le chargement ou si le service est indisponible.
+
+Pour vérifier la séparation des données, définir `TEST_DATABASE_URL` sur une base de test et exécuter `python -m unittest discover -s tests -p "test_dashboard.py" -v`. Pour la vérification dans le navigateur, déposer une demande, contrôler la file avec puis sans habilitation et vérifier que la synthèse administrateur ne montre aucun détail individuel. Tester également les raccourcis au clavier et l’affichage mobile.
 
 ## Gérer les habilitations des agents
 

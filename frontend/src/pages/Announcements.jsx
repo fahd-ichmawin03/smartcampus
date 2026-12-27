@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
+import { Pencil, Plus, Tag } from 'lucide-react'
 import { dateTime, usePortal } from '../usePortal'
 
 export const path = '/annonces'
@@ -7,27 +8,73 @@ export const order = 1
 
 const roles = ['Étudiant', 'Agent administratif', 'Administrateur']
 
+function searchKey(text) {
+  return text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+}
+
 function Categories({ categories, busy, run }) {
-  function save(event, id) {
+  const [query, setQuery] = useState('')
+  const [editing, setEditing] = useState(null)
+  const [draft, setDraft] = useState('')
+  const [name, setName] = useState('')
+  const input = useRef(null)
+  const label = (editing ? name : draft).trim()
+  const duplicate = label && categories.some(c => c.id !== editing?.id &&
+    c.label.toLowerCase() === label.toLowerCase())
+  const visible = categories.filter(c => searchKey(c.label).includes(searchKey(query)))
+
+  function edit(category) {
+    setEditing(category)
+    setName(category?.label ?? '')
+    input.current.focus()
+  }
+
+  function save(event) {
     event.preventDefault()
-    const form = event.currentTarget
-    const body = Object.fromEntries(new FormData(form))
+    if (!label || duplicate || busy || label === editing?.label) return
     run(async api => {
-      await api('announcements/categories' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', body)
-      if (!id) form.reset()
-      return id ? 'Catégorie renommée.' : 'Catégorie créée.'
+      const path = 'announcements/categories' + (editing ? '/' + editing.id : '')
+      await api(path, editing ? 'PUT' : 'POST', { label })
+      if (editing) setEditing(null)
+      else setDraft('')
+      setQuery('')
+      return editing ? 'Catégorie renommée.' : 'Catégorie créée.'
     })
   }
-  return <details className="panel" open={!categories.length}>
-    <summary>Gérer les catégories</summary>
-    <form onSubmit={e => save(e)}>
-      <label>Nouvelle catégorie<input required name="label" maxLength="80" /></label>
-      <button disabled={busy}>Ajouter la catégorie</button>
+
+  return <details className="panel categories" open={!categories.length}>
+    <summary>Gérer les catégories <span className="badge">{categories.length}</span></summary>
+    <form onSubmit={save}>
+      <label htmlFor="category-name">{editing ? 'Renommer « ' + editing.label + ' »' : 'Nouvelle catégorie'}</label>
+      <div className="category-line">
+        <input id="category-name" ref={input} name="label" required maxLength="80" disabled={busy}
+          placeholder="Ex. Vie étudiante" value={editing ? name : draft}
+          aria-invalid={Boolean(duplicate)} aria-describedby={duplicate ? 'category-error' : undefined}
+          onChange={event => (editing ? setName : setDraft)(event.target.value)} />
+        <button disabled={busy || !label || duplicate || label === editing?.label}>
+          {editing ? 'Enregistrer' : <><Plus size={18} aria-hidden />Ajouter la catégorie</>}
+        </button>
+        {editing && <button type="button" className="secondary" disabled={busy} onClick={() => edit(null)}>Annuler</button>}
+      </div>
+      {duplicate && <p id="category-error" role="alert">Cette catégorie existe déjà.</p>}
     </form>
-    {categories.filter(c => c.mine).map(c => <form key={c.id} onSubmit={e => save(e, c.id)}>
-      <label>Nom de la catégorie<input name="label" required defaultValue={c.label} maxLength="80" /></label>
-      <button disabled={busy} className="secondary">Renommer</button>
-    </form>)}
+    {categories.length === 0 ? <p className="muted">Créez une première catégorie pour rédiger une annonce.</p> :
+      <>
+        <label>Rechercher une catégorie
+          <input type="search" value={query} onChange={event => setQuery(event.target.value)} />
+        </label>
+        {!visible.length && <p className="muted" role="status">Aucune catégorie trouvée.</p>}
+        <ul>
+          {visible.map(c => <li className="category-line" key={c.id}>
+            <Tag size={18} aria-hidden />
+            <strong>{c.label}</strong>
+            {c.mine ? <button className="secondary" disabled={busy || Boolean(editing)}
+              aria-label={'Renommer ' + c.label} onClick={() => edit(c)}>
+              <Pencil size={16} aria-hidden />Renommer
+            </button> : <span className="muted">Lecture seule</span>}
+          </li>)}
+        </ul>
+      </>}
   </details>
 }
 
@@ -88,7 +135,9 @@ export default function Announcements({ token, user }) {
     return { feed, owned, categories }
   })
   const items = data ? (mine ? data.owned : data.feed) : []
-  const visible = items.filter(item => !category || category === item.category)
+  const options = new Map(items.map(item => [String(item.category_id), item.category]))
+  const selected = options.has(category) ? category : ''
+  const visible = items.filter(item => !selected || selected === String(item.category_id))
   function change(item, action) {
     run(async api => {
       await api('announcements/' + item.id + '/' + action, 'POST', { version: item.version })
@@ -110,9 +159,9 @@ export default function Announcements({ token, user }) {
         : <button disabled={busy || !data.categories.length} onClick={() => edit({})}>Nouvelle annonce</button>}
     </>}
     {items.length > 0 && <div className="actions"><label>Filtrer par catégorie
-      <select value={category} onChange={e => filter(e.target.value)}>
+      <select value={selected} onChange={e => filter(e.target.value)}>
         <option value="">Toutes les catégories</option>
-        {[...new Set(items.map(item => item.category))].map(name => <option key={name}>{name}</option>)}
+        {[...options].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select>
     </label></div>}
     {data && !visible.length && <p className="empty">{mine ? 'Aucune annonce dans cette sélection.' : 'Aucune annonce publiée dans cette sélection.'}</p>}

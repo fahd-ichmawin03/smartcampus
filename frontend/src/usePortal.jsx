@@ -47,5 +47,5 @@ export function usePortal(token, load) {
     {message && <p role="status">{message}</p>}
     {error && <p className="error" role="alert">{error}</p>}
   </>
-  return { data, busy, run, feedback }
+  return { data, busy, error, run, feedback }
 }
