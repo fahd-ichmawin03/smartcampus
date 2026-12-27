@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Download, FileImage, FileText, Paperclip, RefreshCw, Upload, X } from 'lucide-react'
+import { Download, FileImage, FileText, Paperclip, LockKeyhole, RefreshCw, Upload, X } from 'lucide-react'
 import { dateTime, usePortal } from './usePortal'
 import './attachments.css'
 
@@ -44,6 +44,7 @@ export function PendingFiles({ policy, files, change, busy, error, setError }) {
       <span className="badge" aria-live="polite">{files.length} / {policy.max_files}</span>
     </div>
     <FileHelp data={policy} id="pending-help" />
+    <p className="file-lock"><LockKeyhole size={16} aria-hidden />Après l’envoi, vous ne pourrez plus ajouter ni retirer de justificatifs.</p>
     {files.length < policy.max_files && <div className="file-picker">
       <label>
         <Upload size={19} aria-hidden />
@@ -73,47 +74,9 @@ export function PendingFiles({ policy, files, change, busy, error, setError }) {
   </section>
 }
 
-function UploadForm({ data, busy, submit }) {
-  const [file, choose] = useState(null)
-  if (!data.open) return <p className="muted">Cette demande est clôturée. Le dépôt est fermé.</p>
-  if (!data.retention_days) return <p className="muted">Dépôt désactivé en attente de la validation de la durée de conservation.</p>
-  if (data.files.length >= data.max_files) return <p className="muted">Nombre maximal de justificatifs atteint.</p>
-
-  const tooLarge = file && file.size > data.max_bytes
-  return <form onSubmit={event => {
-    event.preventDefault()
-    const form = event.currentTarget
-    submit(file, () => {
-      form.reset()
-      choose(null)
-    })
-  }}>
-    <div className="file-picker">
-      <label>
-        <Upload aria-hidden size={19} />
-        <span>{file ? file.name : 'Choisir un fichier'}</span>
-        <input type="file" required aria-label="Choisir un fichier" aria-describedby="file-help"
-          accept=".pdf,.jpg,.jpeg,.png" disabled={busy}
-          onChange={event => choose(event.target.files[0] ?? null)} />
-      </label>
-      <button disabled={busy || !file || tooLarge}>Ajouter le justificatif</button>
-    </div>
-    <FileHelp data={data} id="file-help" />
-    {tooLarge && <p role="alert">Ce fichier dépasse {size(data.max_bytes)}. Choisissez un fichier plus léger.</p>}
-  </form>
-}
-
-export default function Attachments({ token, requestId, agent }) {
+export default function Attachments({ token, requestId }) {
   const path = 'requests/' + requestId + '/attachments'
   const { data, busy, run, feedback } = usePortal(token, api => api(path))
-
-  function upload(file, reset) {
-    run(async api => {
-      await api(path, 'POST', file)
-      reset()
-      return 'Justificatif ajouté.'
-    })
-  }
 
   function download(file) {
     run(async api => {
@@ -130,13 +93,13 @@ export default function Attachments({ token, requestId, agent }) {
   return <section className="attachments" aria-labelledby="attachment-title">
     <div className="row">
       <h3 id="attachment-title"><Paperclip size={19} aria-hidden />Justificatifs
-        {data && <span className="badge">{data.files.length} / {data.max_files}</span>}
+        {data && <span className="badge">{data.files.length}</span>}
       </h3>
       <button className="secondary" aria-label="Actualiser les justificatifs" disabled={busy}
         onClick={() => run()}><RefreshCw size={16} aria-hidden /></button>
     </div>
     {feedback}
-    {data && !agent && <UploadForm data={data} busy={busy} submit={upload} />}
+    {data && <p className="file-lock"><LockKeyhole size={16} aria-hidden />Justificatifs en lecture seule depuis l’envoi de la demande.</p>}
     {data?.files.length === 0 && <p className="muted">Aucun justificatif joint.</p>}
     {!!data?.files.length && <ul>
       {data.files.map(file => {

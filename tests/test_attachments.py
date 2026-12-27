@@ -35,10 +35,12 @@ class AttachmentTests(CampusCase):
         self.path = f"/api/requests/{self.request_id}/attachments"
         self.png = sample("PNG")
 
-    def post(self, content=None, name="Justificatif.png", mime="image/png", actor=None):
-        headers = self.student if actor is None else actor
-        return self.client.post(self.path, headers=headers | {"Content-Type": mime, "X-Filename": quote(name)},
-                                content=self.png if content is None else content)
+    def submitted_file(self, data=None, name="Reçu.png", mime="image/png"):
+        result = self.submit_files([(name, self.png if data is None else data, mime)])
+        self.assertEqual(result.status_code, 201, result.text)
+        path = f"/api/requests/{result.json()['id']}/attachments"
+        uid = self.client.get(path, headers=self.student).json()["files"][0]["id"]
+        return path, uid
 
     def submit_files(self, files, actor=None, **values):
         fields = {"type_code": self.code, "description": "Demande avec pièces",
@@ -101,12 +103,11 @@ class AttachmentTests(CampusCase):
         for fmt, mime in (("PDF", "application/pdf"), ("PNG", "image/png"), ("JPEG", "image/jpeg")):
             data = sample(fmt)
             name = "Reçu été." + fmt.lower()
-            result = self.post(data, name, mime)
-            self.assertEqual(result.status_code, 201, result.text)
+            base, uid = self.submitted_file(data, name, mime)
             init_db()
-            path = self.path + "/" + result.json()["id"]
+            path = base + "/" + uid
             for actor in (self.student, self.agent):
-                row = self.client.get(self.path, headers=actor).json()["files"][0]
+                row = self.client.get(base, headers=actor).json()["files"][0]
                 self.assertEqual(row["filename"], name)
                 self.assertEqual(row["size"], len(data))
                 self.assertNotIn("content", row)
@@ -122,67 +123,78 @@ class AttachmentTests(CampusCase):
                                     (self.agent_id, "download")] * 3)
 
     def test_request_scope_and_revocation(self):
-        uid = self.post().json()["id"]
-        path = self.path + "/" + uid
+        base, uid = self.submitted_file()
+        path = base + "/" + uid
         with connect() as db:
             db.execute("UPDATE auth_users SET role = 'Enseignant' WHERE id = %s", (self.colleague_id,))
         for actor, code in (({}, 401), (self.admin, 403), (self.other, 404), (self.colleague, 403)):
-            self.assertEqual(self.post(actor=actor).status_code, code)
-            for route in (self.path, path):
+            for route in (base, path):
                 self.assertEqual(self.client.get(route, headers=actor).status_code, code)
-        self.assertEqual(self.post(actor=self.agent).status_code, 403)
         second = self.submit()["id"]
         for actor in (self.student, self.agent):
             response = self.client.get(f"/api/requests/{second}/attachments/{uid}", headers=actor)
             self.assertEqual(response.status_code, 404)
         with connect() as db:
             db.execute("DELETE FROM agent_request_permissions WHERE agent_id = %s", (self.agent_id,))
-        for route in (self.path, path):
+        for route in (base, path):
             self.assertEqual(self.client.get(route, headers=self.agent).status_code, 404)
 
     def test_rejects_disguised_and_malformed_files(self):
+        before = self.counts()
         for name in ("../f.png", "a\\b.png", ".png", "NUL.png", "test.exe.png", "a\r\nb.png",
                      "a\u202eb.png", "x" * 117 + ".png"):
             with self.subTest(name=name):
-                self.assertEqual(self.post(name=name).status_code, 422)
-        self.assertEqual(self.post(b"").status_code, 422)
+                self.assertEqual(self.submit_files([(name, self.png, "image/png")]).status_code, 422)
+        self.assertEqual(self.submit_files([("vide.png", b"", "image/png")]).status_code, 422)
         for content, name, mime in ((b"hello", "doc.txt", "text/plain"),
                                     (self.png, "f.png", "image/jpeg"),
                                     (sample("JPEG"), "f.png", "image/png"),
                                     (self.png + b"extra", "f.png", "image/png"),
                                     (b"%PDF-1.7\ninvalid\n%%EOF", "f.pdf", "application/pdf"),
                                     (self.png[:10] + self.png[-8:], "f.png", "image/png")):
-            self.assertEqual(self.post(content, name, mime).status_code, 415)
-        self.assertEqual(self.client.get(self.path, headers=self.student).json()["files"], [])
+            self.assertEqual(self.submit_files([(name, content, mime)]).status_code, 415)
+        self.assertEqual(self.counts(), before)
 
     def test_size_limit_even_without_content_length(self):
-        oversized = b"x" * (MAX_BYTES + 1)
-        self.assertEqual(self.post(oversized).status_code, 413)
-        self.assertEqual(self.post(iter([oversized[:-1], oversized[-1:]])).status_code, 413)
+        boundary = "upload"
+        prefix = b'--upload\r\nContent-Disposition: form-data; name="files"; filename="test.png"\r\nContent-Type: image/png\r\n\r\n'
+        body = iter([prefix] + [b"x" * 1024 * 1024] * 26)
+        response = self.client.post("/api/requests/with-attachments", content=body,
+                                    headers=self.student | {"Content-Type": "multipart/form-data; boundary=" + boundary})
+        self.assertEqual(response.status_code, 413)
 
-    def test_closed_request_preserves_downloads(self):
-        path = self.path + "/" + self.post().json()["id"]
-        with connect() as db:
-            db.execute("UPDATE campus_requests SET status = 'Complétée' WHERE id = %s", (self.request_id,))
-        self.assertEqual(self.post().status_code, 409)
-        self.assertEqual(self.client.get(path, headers=self.student).content, self.png)
+    def test_submitted_files_are_immutable_in_every_status(self):
+        base, uid = self.submitted_file()
+        for status in ("Soumise", "En cours", "En attente de précision", "Complétée", "Rejetée"):
+            with self.subTest(status=status), connect() as db:
+                db.execute("UPDATE campus_requests SET status = %s", (status,))
+                db.commit()
+                for path in (self.path, base):
+                    self.assertEqual(self.client.post(path, headers=self.student, content=self.png).status_code, 405)
+                for method in ("PUT", "DELETE"):
+                    response = self.client.request(method, base + "/" + uid, headers=self.student)
+                    self.assertEqual(response.status_code, 405)
+                self.assertEqual(self.client.get(self.path, headers=self.student).json()["files"], [])
+                for actor in (self.student, self.agent):
+                    self.assertEqual(self.client.get(base + "/" + uid, headers=actor).content, self.png)
 
     def test_unconfigured_retention_blocks_upload_only(self):
-        path = self.path + "/" + self.post().json()["id"]
+        base, uid = self.submitted_file()
+        path = base + "/" + uid
         for value in ("", "0", "-1", "invalide"):
             with patch.dict(os.environ, ATTACHMENT_RETENTION_DAYS=value):
-                self.assertEqual(self.post().status_code, 503)
-                self.assertIsNone(self.client.get(self.path, headers=self.student).json()["retention_days"])
+                self.assertEqual(self.submit_files([("A.png", self.png, "image/png")]).status_code, 503)
+                self.assertIsNone(self.call("GET", "requests/attachments/policy", self.student)["retention_days"])
                 self.assertEqual(self.client.get(path, headers=self.agent).content, self.png)
 
     def test_expiry_blocks_access_before_physical_purge(self):
-        uid = self.post().json()["id"]
+        base, uid = self.submitted_file()
         with connect() as db:
             db.execute("UPDATE request_attachments SET created_at=created_at-interval '8 days', "
                        "expires_at=expires_at-interval '8 days' WHERE id=%s", (uid,))
         for actor in (self.student, self.agent):
-            self.assertEqual(self.client.get(self.path, headers=actor).json()["files"], [])
-            self.assertEqual(self.client.get(self.path + "/" + uid, headers=actor).status_code, 404)
+            self.assertEqual(self.client.get(base, headers=actor).json()["files"], [])
+            self.assertEqual(self.client.get(base + "/" + uid, headers=actor).status_code, 404)
         self.assertEqual(purge_expired(), 1)
         self.assertEqual(purge_expired(), 0)
         with connect() as db:
@@ -190,13 +202,15 @@ class AttachmentTests(CampusCase):
             self.assertEqual(db.execute("SELECT action FROM attachment_events ORDER BY id").fetchall(),
                              [("upload",), ("purge",)])
 
-    def test_quota_serializes_parallel_uploads(self):
-        for _ in range(MAX_FILES - 1):
-            self.assertEqual(self.post().status_code, 201)
+    def test_simultaneous_late_uploads_are_rejected(self):
+        before = self.counts()
         with ThreadPoolExecutor(2) as pool:
-            self.assertEqual(sorted(pool.map(lambda _: self.post().status_code, range(2))), [201, 409])
+            results = pool.map(lambda _: self.client.post(self.path, headers=self.student, content=self.png), range(2))
+            self.assertEqual([response.status_code for response in results], [405, 405])
+        self.assertEqual(self.counts(), before)
 
     def test_failed_journal_rolls_back_file(self):
+        before = self.counts()
         with patch("backend.routes.attachments.audit", side_effect=psycopg.OperationalError):
-            self.assertEqual(self.post().status_code, 503)
-        self.assertEqual(self.client.get(self.path, headers=self.student).json()["files"], [])
+            self.assertEqual(self.submit_files([("A.png", self.png, "image/png")]).status_code, 503)
+        self.assertEqual(self.counts(), before)

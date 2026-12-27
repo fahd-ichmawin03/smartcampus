@@ -123,7 +123,7 @@ export default function RequestList({ token, agent = false }) {
       </div>
       {selected?.id === item.id && <>
         <p className="copy">{selected.description}</p>
-        <Attachments key={selected.version} token={token} requestId={item.id} agent={agent} />
+        <Attachments token={token} requestId={item.id} />
         <h3>Historique</h3>
         <ol className="timeline">
           {selected.history.map(event => <li key={event.version}>
