@@ -163,3 +163,12 @@ ON CONFLICT DO NOTHING;
 ```
 
 Pour retirer cette habilitation, supprimer la ligne correspondante dans `room_agents`. Les droits du calendrier et des opérations sont relus à chaque appel API.
+
+
+## Catalogue administratif (SCRUM-39)
+
+Après `python -m backend.manage_auth init-db`, ouvrir **Catalogue des services** avec un compte administrateur. Les types existants apparaissent dans **Général**, avec un délai à définir. Les dépôts existants et leurs habilitations restent consultables selon les règles habituelles.
+
+Créer une catégorie puis ajouter un type, ou ouvrir un type existant pour modifier son nom, sa catégorie, son délai cible et son ouverture aux dépôts. Le code reste stable. Le délai cible est exprimé en jours calendaires entiers, de 1 à 365. Un type inactif disparaît du formulaire étudiant et l’API bloque les nouveaux dépôts, y compris avec pièces jointes. Les agents déjà habilités peuvent terminer les dossiers en cours. Le lien **Gérer les habilitations des agents** ouvre la gestion des comptes existante.
+
+**Suivi des demandes** et **Exporter en CSV** présentent les volumes par type et par statut, tous dossiers confondus. Un type sans dossier affiche zéro. Le CSV utilise UTF-8 et le séparateur point-virgule. Le catalogue exige le rôle administrateur. Le traitement individuel exige le rôle agent et une habilitation pour le type concerné.

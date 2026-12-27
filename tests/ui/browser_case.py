@@ -29,7 +29,7 @@ class BrowserCase(CampusCase):
             response = self.client.request(request.method, path, content=request.post_data_buffer,
                                            headers=request.headers)
             route.fulfill(status=response.status_code, body=response.content,
-                          content_type=response.headers.get("content-type", "application/json"))
+                          headers=dict(response.headers))
         elif path.startswith("/assets/"):
             route.fulfill(path=ROOT / "frontend/dist/assets" / Path(path).name)
         else:

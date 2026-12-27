@@ -1,0 +1,13 @@
+.catalog-page .catalog-tools { display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.catalog-group h3 { display: flex; align-items: center; gap: .5rem; }
+.catalog-item { padding: .85rem 0; border-top: 1px solid var(--line); }
+.catalog-item summary { cursor: pointer; overflow-wrap: anywhere; }
+.catalog-form { margin-top: 1rem; display: grid; align-items: end; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.catalog-form label { display: grid; gap: .35rem; }
+.catalog-form input, .catalog-form select { min-width: 0; width: 100%; }
+.catalog-form .catalog-toggle { display: flex; align-items: center; }
+.catalog-form .catalog-toggle input { width: auto; }
+.catalog-page table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.catalog-page caption { text-align: left; margin: .8rem 0; }
+.catalog-page th, .catalog-page td { overflow-wrap: anywhere; text-align: left; padding: .55rem .25rem; border-bottom: 1px solid var(--line); }
+.catalog-page th:last-child, .catalog-page td:last-child { text-align: right; }
