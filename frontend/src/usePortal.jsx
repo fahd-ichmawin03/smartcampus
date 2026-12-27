@@ -6,14 +6,15 @@ export function dateTime(value) {
 
 export async function portalRequest(token, path, method = 'GET', body, signal) {
   const file = body instanceof File
+  const multipart = body instanceof FormData
   const response = await fetch('/api/' + path, {
     method, signal, cache: 'no-store',
     headers: {
       Authorization: 'Bearer ' + token,
-      'Content-Type': file ? body.type : 'application/json',
+      ...(!multipart && { 'Content-Type': file ? body.type : 'application/json' }),
       ...(file && { 'X-Filename': encodeURIComponent(body.name) }),
     },
-    body: file ? body : body && JSON.stringify(body),
+    body: file || multipart ? body : body && JSON.stringify(body),
   })
   if (response.status === 401 || response.status === 403) {
     window.location.replace('/')
@@ -60,5 +61,5 @@ export function usePortal(token, load) {
     {message && <p role="status">{message}</p>}
     {error && <p className="error" role="alert">{error}</p>}
   </>
-  return { data, busy, error, run, feedback }
+  return { data, busy, error, run, feedback, clearError: () => setError('') }
 }

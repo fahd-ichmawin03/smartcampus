@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Download, FileImage, FileText, Paperclip, RefreshCw, Upload } from 'lucide-react'
+import { Download, FileImage, FileText, Paperclip, RefreshCw, Upload, X } from 'lucide-react'
 import { dateTime, usePortal } from './usePortal'
 import './attachments.css'
 
@@ -7,6 +7,70 @@ function size(bytes) {
   if (bytes < 1024) return bytes + ' octets'
   if (bytes < 1024 ** 2) return Math.ceil(bytes / 1024) + ' Ko'
   return (bytes / 1024 ** 2).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Mo'
+}
+
+function FileHelp({ data, id }) {
+  return <p className="muted" id={id}>PDF, JPEG ou PNG · {size(data.max_bytes)} maximum par fichier ·
+    Conservation de {data.retention_days} jour{data.retention_days > 1 && 's'} après dépôt.</p>
+}
+
+export function PendingFiles({ policy, files, change, busy, error, setError }) {
+  if (!policy.retention_days) {
+    return <p className="muted">Le dépôt de justificatifs est désactivé. Vous pouvez envoyer votre demande sans pièce jointe.</p>
+  }
+
+  function add(event) {
+    const selection = Array.from(event.target.files)
+    event.target.value = ''
+    if (selection.length + files.length > policy.max_files) {
+      setError('Sélection non ajoutée. Vous pouvez joindre jusqu’à ' + policy.max_files + ' fichiers.')
+      return
+    }
+    const invalid = selection.find(file => !file.size || file.size > policy.max_bytes ||
+      !/\.(pdf|png|jpe?g)$/i.test(file.name))
+    if (invalid) {
+      setError('Sélection non ajoutée. Vérifiez le format et la taille de « ' + invalid.name + ' ».')
+      return
+    }
+    setError('')
+    change([...files, ...selection])
+  }
+
+  return <section className="attachments pending-files" aria-labelledby="pending-title">
+    <div className="row">
+      <h3 id="pending-title"><Paperclip size={19} aria-hidden />Justificatifs
+        <span className="muted">Facultatif</span>
+      </h3>
+      <span className="badge" aria-live="polite">{files.length} / {policy.max_files}</span>
+    </div>
+    <FileHelp data={policy} id="pending-help" />
+    {files.length < policy.max_files && <div className="file-picker">
+      <label>
+        <Upload size={19} aria-hidden />
+        <span>{files.length ? 'Ajouter d’autres fichiers' : 'Choisir des fichiers'}</span>
+        <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" aria-describedby="pending-help"
+          disabled={busy} onChange={add} />
+      </label>
+    </div>}
+    {error && <div className="row" role="alert">
+      <span>{error}</span>
+      <button type="button" className="secondary" onClick={() => setError('')}>Ignorer cette sélection</button>
+    </div>}
+    {!!files.length && <ul>
+      {files.map((file, index) => {
+        const Icon = file.type === 'application/pdf' ? FileText : FileImage
+        return <li key={index}>
+          <Icon aria-hidden size={22} />
+          <div><strong>{file.name}</strong><div className="muted">{size(file.size)}</div></div>
+          <button type="button" disabled={busy} className="secondary" aria-label={'Retirer ' + file.name}
+            onClick={() => {
+              change(files.filter((_, i) => i !== index))
+              setError('')
+            }}><X size={16} aria-hidden />Retirer</button>
+        </li>
+      })}
+    </ul>}
+  </section>
 }
 
 function UploadForm({ data, busy, submit }) {
@@ -34,8 +98,7 @@ function UploadForm({ data, busy, submit }) {
       </label>
       <button disabled={busy || !file || tooLarge}>Ajouter le justificatif</button>
     </div>
-    <p className="muted" id="file-help">PDF, JPEG ou PNG · {size(data.max_bytes)} maximum par fichier ·
-      Conservation de {data.retention_days} jour{data.retention_days > 1 && 's'} après dépôt.</p>
+    <FileHelp data={data} id="file-help" />
     {tooLarge && <p role="alert">Ce fichier dépasse {size(data.max_bytes)}. Choisissez un fichier plus léger.</p>}
   </form>
 }

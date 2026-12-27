@@ -44,6 +44,7 @@ Ouvrir [SmartCampus](http://localhost:5173). Vite transmet les appels `/api` à 
 | `POST /api/agenda` et `PUT /api/agenda/{id}` | Créer ou modifier un événement selon les droits de démonstration. |
 | `GET /api/groups` et `GET, POST /api/groups/{id}/resources` | [Cours et ressources par groupe](docs/SCRUM-34/README.md). La publication est réservée aux enseignants affectés. |
 | `GET, POST /api/admin/groups` et `PUT, DELETE /api/admin/groups/{id}/members/{user_id}` | Créer des groupes et attribuer ou retirer les accès depuis l’espace administrateur. |
+| `POST /api/requests/with-attachments` | Soumettre la demande avec les justificatifs sélectionnés dans une seule transaction. L’envoi sans pièce utilise toujours `POST /api/requests`. |
 | `GET, POST /api/requests/{id}/attachments` | Lister les justificatifs et en déposer sur une demande ouverte. Voir la [configuration de la conservation](docs/SCRUM-35/README.md). |
 | `GET /api/requests/{id}/attachments/{uuid}` | Télécharger une pièce en tant que propriétaire ou agent habilité. |
 | `GET /api/database-check` | Vérifier la connexion PostgreSQL et obtenir le nom de la base. |
@@ -87,7 +88,7 @@ Les routes détaillées sont consultables sur [FastAPI](http://localhost:8080/do
 | --- | --- |
 | Annonces | Chaque utilisateur voit les publications destinées à son rôle. Dans **Mes annonces**, un agent crée une catégorie ou réutilise une catégorie partagée. Il peut renommer ses catégories, modifier ses annonces, publier un brouillon et archiver une annonce. La publication fixe l’audience. L’archivage est définitif. |
 | Mes demandes | L’étudiant choisit un type actif, fournit une description et obtient une référence unique. Il consulte son historique et peut répondre à une demande de précision. |
-| Justificatifs | Une fois la demande envoyée, son propriétaire peut joindre des PDF, JPEG ou PNG si la durée de conservation est configurée. L’agent habilité peut les télécharger. |
+| Justificatifs | Si la durée de conservation est configurée, l’étudiant peut joindre des PDF, JPEG ou PNG avant l’envoi et compléter ensuite son dossier tant que la demande est ouverte. L’agent habilité peut les télécharger. |
 | Traitement des demandes | L’agent habilité pour le type prend en charge la demande soumise. Il peut ensuite demander une précision, compléter le dossier ou le rejeter avec un motif. Seule la réponse de l’étudiant propriétaire remet une demande en attente dans l’état « En cours ». Les états « Complétée » et « Rejetée » sont définitifs. |
 | Notifications | Chaque destinataire consulte ses messages et les marque comme lus. Le dépôt et la réponse préviennent les agents actifs habilités. Les décisions des agents préviennent l’étudiant. La publication prévient les comptes actifs de l’audience. |
 

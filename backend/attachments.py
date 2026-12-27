@@ -4,7 +4,6 @@ import re
 from contextlib import asynccontextmanager
 from io import BytesIO
 from unicodedata import normalize
-from urllib.parse import unquote
 
 import anyio
 import pikepdf
@@ -25,8 +24,8 @@ def retention_days():
     return int(value) if re.fullmatch(r"[1-9][0-9]{0,3}", value) else None
 
 
-def validate_filename(encoded, media_type):
-    name = normalize("NFC", unquote(encoded))
+def validate_filename(name, media_type):
+    name = normalize("NFC", name)
     stem, _, extension = name.rpartition(".")
     if (len(name) > 120 or not re.fullmatch(r"[\w][\w ()'’-]*", stem) or stem.endswith(" ")
             or re.fullmatch(r"CON|PRN|AUX|NUL|COM\d|LPT\d", stem, re.I)):

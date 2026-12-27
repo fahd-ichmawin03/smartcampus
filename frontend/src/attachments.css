@@ -13,6 +13,8 @@
 }
 .attachments h3, .attachments ul { margin: 0; padding: 0; }
 .attachments svg { flex: none; color: var(--blue); }
+.pending-files h3 span { font-weight: 500; }
+.pending-files .file-picker label { padding: 1.25rem; }
 .attachments .row button { padding: .65rem .85rem; }
 .file-picker { margin-top: 1rem; }
 .file-picker label {

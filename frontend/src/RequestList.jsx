@@ -1,15 +1,24 @@
 import React, { useState } from 'react'
 import { dateTime, usePortal } from './usePortal'
-import Attachments from './Attachments'
+import Attachments, { PendingFiles } from './Attachments'
 
-function Submission({ types, busy, run, select }) {
+function Submission({ types, policy, busy, run, select, clearError }) {
+  const [files, setFiles] = useState([])
+  const [fileError, setFileError] = useState('')
   if (!types.length) return <p>Aucun type de demande actif.</p>
   function submit(event) {
     event.preventDefault()
     const form = event.currentTarget
-    const fields = Object.fromEntries(new FormData(form))
+    const fields = new FormData(form)
+    if (files.length) {
+      fields.append('file_count', String(files.length))
+      files.forEach(file => fields.append('files', file))
+    }
     run(async api => {
-      const created = await api('requests', 'POST', fields)
+      const created = files.length
+        ? await api('requests/with-attachments', 'POST', fields)
+        : await api('requests', 'POST', Object.fromEntries(fields))
+      setFiles([])
       form.reset()
       form.closest('details').open = false
       select(await api('requests/' + created.id))
@@ -20,13 +29,15 @@ function Submission({ types, busy, run, select }) {
     <summary>Déposer une demande</summary>
     <form onSubmit={submit}>
       <label>Type de demande
-        <select name="type_code" required>
+        <select name="type_code" disabled={busy} required>
           {types.map(type => <option key={type.code} value={type.code}>{type.label}</option>)}
         </select>
       </label>
-      <label>Description<textarea name="description" rows="4" required maxLength="5000" /></label>
-      <p className="muted">La rubrique Justificatifs s’affichera après l’envoi de la demande.</p>
-      <button disabled={busy}>Soumettre ma demande</button>
+      <label>Description<textarea name="description" rows="4" disabled={busy} required maxLength="5000" /></label>
+      <PendingFiles policy={policy} files={files} busy={busy}
+        change={next => { clearError(); setFiles(next) }}
+        error={fileError} setError={setFileError} />
+      <button disabled={busy || !!fileError}>Soumettre ma demande</button>
     </form>
   </details>
 }
@@ -65,9 +76,11 @@ function Actions({ item, agent, busy, onAction }) {
 export default function RequestList({ token, agent = false }) {
   const base = agent ? 'agent/requests' : 'requests'
   const [selected, select] = useState(null)
-  const { data, busy, run, feedback } = usePortal(token, async api => {
-    const [items, types] = await Promise.all([api(base), agent ? [] : api('requests/types')])
-    return { items, types }
+  const { data, busy, run, feedback, clearError } = usePortal(token, async api => {
+    const [items, types, policy] = await Promise.all([
+      api(base), agent ? [] : api('requests/types'), agent ? null : api('requests/attachments/policy'),
+    ])
+    return { items, types, policy }
   })
 
   function show(item) {
@@ -94,7 +107,8 @@ export default function RequestList({ token, agent = false }) {
       <button className="secondary" disabled={busy} onClick={() => { select(null); run() }}>Actualiser</button>
     </div>
     {feedback}
-    {data && !agent && <Submission types={data.types} busy={busy} run={run} select={select} />}
+    {data && !agent && <Submission types={data.types} policy={data.policy} busy={busy}
+      run={run} select={select} clearError={clearError} />}
     {data && !data.items.length && <p className="empty">{agent ? 'Aucune demande pour vos habilitations.' : 'Aucune demande déposée.'}</p>}
     {data?.items.map(item => <article key={item.id}>
       <div className="row">

@@ -10,7 +10,11 @@
 | Agent habilité pour le type de demande | Oui, tant que l’habilitation est active et la pièce disponible | Non |
 | Autre étudiant, agent sans habilitation, administrateur, enseignant | Non | Non |
 
-Dans **Mes demandes**, soumettre une demande ou cliquer sur **Consulter**. Choisir un fichier dans **Justificatifs**, puis cliquer sur **Ajouter le justificatif**. Le nom, la taille et la date limite de téléchargement apparaissent sous le formulaire. Chaque téléchargement passe par l’API authentifiée. L’agent accède aux pièces depuis **Traitement des demandes**. La clôture conserve l’accès aux pièces non expirées et bloque tout nouvel ajout.
+Dans **Mes demandes**, ouvrir **Déposer une demande**, choisir le type puis saisir la description. Dans **Justificatifs**, choisir un ou plusieurs fichiers. Vérifier les noms et tailles, puis utiliser **Retirer** pour corriger la sélection. Les fichiers restent dans le navigateur jusqu’au clic sur **Soumettre ma demande**. L’envoi sans pièce reste possible.
+
+Le serveur valide les fichiers puis enregistre la demande, l’historique, les pièces, leur journal et les notifications dans une seule transaction PostgreSQL. Un fichier refusé ou une erreur de stockage empêche la création de tout le dossier. L’étudiant peut corriger sa sélection sans ressaisir sa description.
+
+Après l’envoi, cliquer sur **Consulter** pour compléter une demande ouverte. Choisir un fichier puis cliquer sur **Ajouter le justificatif**. Le nom, la taille et la date limite de téléchargement apparaissent sous le formulaire. Chaque téléchargement passe par l’API authentifiée. L’agent accède aux pièces depuis **Traitement des demandes**. La clôture conserve l’accès aux pièces non expirées et bloque tout nouvel ajout.
 
 ## Installation et conservation
 
@@ -32,11 +36,14 @@ Les noms ont une seule extension et au plus 120 caractères. Les lettres, chiffr
 
 | Route | Contrat |
 | --- | --- |
+| `GET /api/requests/attachments/policy` | Renvoie les limites et la durée de conservation au formulaire étudiant |
+| `POST /api/requests/with-attachments` | Corps `multipart/form-data` avec `type_code`, `description`, `file_count` et un champ `files` par pièce. Le nombre annoncé doit correspondre aux fichiers reçus. Renvoie 201 avec la demande créée |
+| `POST /api/requests` | Envoi JSON habituel pour une demande sans pièce, même quand les dépôts sont désactivés |
 | `GET /api/requests/{id}/attachments` | Renvoie les métadonnées des pièces visibles, les limites, la durée et l’état d’ouverture de la demande |
 | `POST /api/requests/{id}/attachments` | Corps binaire brut, en-tête `X-Filename` encodé avec `encodeURIComponent` et `Content-Type` parmi `application/pdf`, `image/jpeg`, `image/png`. Renvoie 201 avec l’identifiant et l’échéance |
 | `GET /api/requests/{id}/attachments/{uuid}` | Force le téléchargement avec `Content-Disposition: attachment`, `nosniff` et `Cache-Control: private, no-store` |
 
-Les trois routes utilisent le jeton Bearer de la session. Une session invalide reçoit 401, un rôle interdit 403, une demande inaccessible ou une pièce absente ou expirée 404. Une demande clôturée ou un quota atteint donne 409. Les erreurs de taille, de format et de nom donnent respectivement 413, 415 et 422. L’absence de durée lors d’un dépôt ou une panne de stockage donne 503.
+Ces routes utilisent le jeton Bearer de la session. Une session invalide reçoit 401, un rôle interdit 403, une demande inaccessible ou une pièce absente ou expirée 404. Une demande clôturée ou un quota atteint donne 409. Les erreurs de taille, de format et de nom donnent respectivement 413, 415 et 422. L’absence de durée lors d’un dépôt ou une panne de stockage donne 503.
 
 ## Vérification
 
@@ -51,4 +58,4 @@ npm --prefix frontend run build
 
 Les tests de `tests/test_attachments.py` couvrent la persistance, les droits, le retrait d’habilitation, les formats, la taille, les noms, les dépôts concurrents, l’expiration, la purge et l’annulation transactionnelle en cas d’erreur du journal.
 
-Consulter les vues [étudiant](student.png), [agent habilité](agent.png) et [mobile](mobile.png).
+Consulter le formulaire avant envoi [sur ordinateur](submission.png) et [sur mobile](submission-mobile.png), puis les vues [étudiant](student.png), [agent habilité](agent.png) et [mobile](mobile.png).

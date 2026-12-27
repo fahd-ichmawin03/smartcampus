@@ -40,6 +40,63 @@ class AttachmentTests(CampusCase):
         return self.client.post(self.path, headers=headers | {"Content-Type": mime, "X-Filename": quote(name)},
                                 content=self.png if content is None else content)
 
+    def submit_files(self, files, actor=None, **values):
+        fields = {"type_code": self.code, "description": "Demande avec pièces",
+                  "file_count": str(len(files)), **values}
+        return self.client.post("/api/requests/with-attachments",
+                                headers=self.student if actor is None else actor,
+                                data=fields, files=[("files", file) for file in files])
+
+    def counts(self):
+        with connect() as db:
+            return db.execute(
+                """SELECT (SELECT count(*) FROM campus_requests), (SELECT count(*) FROM request_history),
+                          (SELECT count(*) FROM notifications), (SELECT count(*) FROM request_attachments),
+                          (SELECT count(*) FROM attachment_events)"""
+            ).fetchone()
+
+    def test_submit_complete_request_with_files(self):
+        pdf = sample("PDF")
+        response = self.submit_files([("Reçu.png", self.png, "image/png"),
+                                      ("Attestation.pdf", pdf, "application/pdf")])
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual(self.counts(), (2, 2, 2, 2, 2))
+        item = response.json()
+        path = f"requests/{item['id']}/attachments"
+        files = self.call("GET", path, self.agent)["files"]
+        self.assertCountEqual([f["filename"] for f in files], ["Reçu.png", "Attestation.pdf"])
+        self.call("GET", path, self.other, 404)
+        self.assertIn(item["reference"], self.call("GET", "notifications", self.agent)[0]["message"])
+
+    def test_invalid_batch_creates_nothing(self):
+        valid = ("Reçu.png", self.png, "image/png")
+        before = self.counts()
+        for bad, status in [(("Faux.pdf", b"incorrect", "application/pdf"), 415),
+                            (("../x.png", self.png, "image/png"), 422),
+                            (("Grand.png", bytes(MAX_BYTES + 1), "image/png"), 413)]:
+            self.assertEqual(self.submit_files([valid, bad]).status_code, status)
+        self.assertEqual(self.submit_files([valid] * (MAX_FILES + 1)).status_code, 422)
+        self.assertEqual(self.submit_files([valid], file_count="2").status_code, 422)
+        self.assertEqual(self.submit_files([valid], description=" ").status_code, 422)
+        self.assertEqual(self.submit_files([valid], type_code="inconnu").status_code, 422)
+        self.assertEqual(self.counts(), before)
+
+    def test_batch_access_and_disabled_retention(self):
+        files = [("Reçu.png", self.png, "image/png")]
+        for actor, status in (({}, 401), (self.agent, 403), (self.admin, 403)):
+            self.assertEqual(self.submit_files(files, actor).status_code, status)
+        with patch.dict(os.environ, ATTACHMENT_RETENTION_DAYS=""):
+            self.assertIsNone(self.call("GET", "requests/attachments/policy", self.student)["retention_days"])
+            self.assertEqual(self.submit_files(files).status_code, 503)
+            self.assertEqual(self.submit()["status"], "Soumise")
+
+    def test_second_file_failure_rolls_back_submission_and_notification(self):
+        before = self.counts()
+        with patch("backend.routes.attachments.audit", side_effect=[None, psycopg.OperationalError]):
+            response = self.submit_files([("A.png", self.png, "image/png"), ("B.png", self.png, "image/png")])
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(self.counts(), before)
+
     def test_persistence_download_and_journal(self):
         for fmt, mime in (("PDF", "application/pdf"), ("PNG", "image/png"), ("JPEG", "image/jpeg")):
             data = sample(fmt)
