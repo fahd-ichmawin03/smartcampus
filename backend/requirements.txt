@@ -2,3 +2,5 @@ fastapi
 uvicorn
 pydantic
 psycopg[binary]
+icalendar>=7.3,<8
+tzdata

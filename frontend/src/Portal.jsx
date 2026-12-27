@@ -1,8 +1,9 @@
-import React, { useEffect, useRef } from 'react'
-import { Bell, ClipboardList, Files, GraduationCap,
+import React, { useEffect, useRef, useState } from 'react'
+import { Bell, CalendarDays, ClipboardList, Files, GraduationCap,
   House, LogOut, Megaphone, Menu, ShieldCheck, UserRound, Users, X } from 'lucide-react'
 import Accounts from './Accounts'
 import Dashboard from './Dashboard'
+import { usePortal } from './usePortal'
 import './portal.css'
 
 const pages = [
@@ -14,14 +15,16 @@ const pages = [
 
 const icons = {
   '/': House, '/annonces': Megaphone, '/demandes': Files, '/traitement': ClipboardList,
-  '/notifications': Bell, '/admin/comptes': Users, '/profil': UserRound,
+  '/agenda': CalendarDays, '/notifications': Bell, '/admin/comptes': Users, '/profil': UserRound,
 }
 
 export function Brand() {
   return <a href="/" className="brand"><GraduationCap size={34} aria-hidden />SmartCampus</a>
 }
 
-function Profile({ user, links, logout, busy }) {
+function Profile({ token, links, logout, busy }) {
+  const { data: user, feedback } = usePortal(token, api => api('me'))
+  if (!user) return feedback
   const initial = Array.from(user.email)[0].toLocaleUpperCase('fr')
   return <>
     <div className="row">
@@ -58,9 +61,38 @@ function Profile({ user, links, logout, busy }) {
 
 export function Portal({ user, token, logout, busy, message }) {
   const drawer = useRef(null)
+  const content = useRef(null)
+  const [path, setPath] = useState(window.location.pathname)
   const links = pages.filter(page => !page.role || page.role === user.role)
-  const active = links.find(page => page.path === window.location.pathname) || links[0]
+  const active = links.find(page => page.path === path) || links[0]
   const Page = active.default
+
+  function showPage() {
+    drawer.current?.close()
+    setPath(window.location.pathname)
+    content.current?.focus({ preventScroll: true })
+  }
+
+  function navigate(event) {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey) return
+
+    // Only handle plain links to services available to this user.
+    const link = event.target.closest('a[href]')
+    if (!link || link.target || link.hasAttribute('download')) return
+    const href = link.getAttribute('href')
+    if (!links.some(page => page.path === href)) return
+
+    event.preventDefault()
+    if (href !== path) window.history.pushState(null, '', href)
+    showPage()
+    window.scrollTo(0, 0)
+  }
+
+  useEffect(() => {
+    window.addEventListener('popstate', showPage)
+    return () => window.removeEventListener('popstate', showPage)
+  }, [])
 
   useEffect(() => {
     document.title = active.label + ' · SmartCampus'
@@ -90,7 +122,7 @@ export function Portal({ user, token, logout, busy, message }) {
       <button disabled={busy} onClick={logout}><LogOut size={18} aria-hidden />Se déconnecter</button>
     </div>
   </>
-  return <div className="shell">
+  return <div className="shell" onClick={navigate}>
     <a className="skip" href="#contenu">Aller au contenu</a>
     <aside className="sidebar">{menu}</aside>
     <header className="mobile">
@@ -103,10 +135,10 @@ export function Portal({ user, token, logout, busy, message }) {
       <button aria-label="Fermer le menu" onClick={() => drawer.current.close()}><X aria-hidden /></button>
       {menu}
     </dialog>
-    <main className="portal" id="contenu" tabIndex="-1">
+    <main ref={content} className="portal" id="contenu" tabIndex="-1">
       {message && <p role="alert">{message}</p>}
       {Page === Profile
-        ? <Profile user={user} links={links} logout={logout} busy={busy} />
+        ? <Profile token={token} links={links} logout={logout} busy={busy} />
         : <Page token={token} user={user} />}
     </main>
   </div>
