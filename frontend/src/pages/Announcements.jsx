@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react'
 import { Pencil, Plus, Tag } from 'lucide-react'
 import { roles } from '../roles'
-import { dateTime, usePortal } from '../usePortal'
+import { usePortal } from '../usePortal'
+import { CampusTime, CopyButton, Pagination, SearchBar, useSearch } from '../Search'
 
 export const path = '/annonces'
 export const label = 'Annonces'
@@ -125,18 +126,19 @@ export default function Announcements({ token, user }) {
   const staff = user.role === 'Agent administratif'
   const [mine, setMine] = useState(false)
   const [editing, edit] = useState(null)
-  const [category, filter] = useState('')
-  const { data, busy, run, feedback } = usePortal(token, async api => {
-    const [feed, owned, categories] = await Promise.all([
-      api('announcements'), staff ? api('announcements?mine=true') : [],
-      staff ? api('announcements/categories') : [],
-    ])
-    return { feed, owned, categories }
-  })
-  const items = data ? (mine ? data.owned : data.feed) : []
-  const options = new Map(items.map(item => [String(item.category_id), item.category]))
-  const selected = options.has(category) ? category : ''
-  const visible = items.filter(item => !selected || selected === String(item.category_id))
+  const search = useSearch(token, mine ? 'my-announcements' : 'announcements')
+  const { data, busy, run: perform, feedback } = usePortal(token, async api => ({
+    categories: staff ? await api('announcements/categories') : [],
+  }))
+
+  function run(action) {
+    perform(async api => {
+      const message = await action?.(api)
+      search.reload()
+      return message
+    })
+  }
+
   function change(item, action) {
     run(async api => {
       await api('announcements/' + item.id + '/' + action, 'POST', { version: item.version })
@@ -146,10 +148,10 @@ export default function Announcements({ token, user }) {
   return <>
     <div className="row">
       <h1>{mine ? 'Mes annonces' : 'Annonces du campus'}</h1>
-      {staff && <button onClick={() => { setMine(!mine); edit(null); filter('') }}>
+      {staff && <button disabled={busy} onClick={() => { setMine(!mine); edit(null); search.reset() }}>
         {mine ? 'Voir les publications' : 'Mes annonces'}
       </button>}
-      <button className="secondary" disabled={busy} onClick={() => { edit(null); filter(''); run() }}>Actualiser</button>
+      <button className="secondary" disabled={busy} onClick={() => { edit(null); run() }}>Actualiser</button>
     </div>
     {feedback}
     {mine && data && <>
@@ -157,21 +159,16 @@ export default function Announcements({ token, user }) {
       {editing ? <Editor item={editing} categories={data.categories} busy={busy} run={run} close={() => edit(null)} />
         : <button disabled={busy || !data.categories.length} onClick={() => edit({})}>Nouvelle annonce</button>}
     </>}
-    {items.length > 0 && <div className="actions"><label>Filtrer par catégorie
-      <select value={selected} onChange={e => filter(e.target.value)}>
-        <option value="">Toutes les catégories</option>
-        {[...options].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </select>
-    </label></div>}
-    {data && !visible.length && <p className="empty">{mine ? 'Aucune annonce dans cette sélection.' : 'Aucune annonce publiée dans cette sélection.'}</p>}
-    {visible.map(item => <article key={item.id}>
+    <SearchBar search={search} disabled={busy} />
+    {search.result?.items.map(item => <article key={item.id}>
       <div className="row">
         <span className="badge">{item.category}</span>
         {mine && <strong>{item.status}</strong>}
-        {item.published_at && <time>{dateTime(item.published_at)}</time>}
+        <CampusTime value={item.published_at ?? item.created_at} />
       </div>
       <h2>{item.title}</h2>
       <p className="copy">{item.body}</p>
+      {!mine && <CopyButton text={item.title + '\n' + item.body} label="Copier l’annonce" />}
       {mine && <p className="muted">{item.audience.join(' · ')}</p>}
       {mine && !editing && item.status !== 'Archivée' && <div className="actions">
         {item.status === 'Brouillon' && <button disabled={busy} onClick={() => change(item, 'publish')}>Publier</button>}
@@ -179,5 +176,6 @@ export default function Announcements({ token, user }) {
         <button className="secondary" disabled={busy} onClick={() => change(item, 'archive')}>Archiver</button>
       </div>}
     </article>)}
+    <Pagination search={search} disabled={busy} />
   </>
 }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { dateTime, usePortal } from './usePortal'
+import { usePortal } from './usePortal'
+import { CampusTime, CopyButton, Pagination, SearchBar, useSearch } from './Search'
 import Attachments, { PendingFiles } from './Attachments'
 
 function Submission({ types, policy, busy, run, select, clearError }) {
@@ -76,12 +77,17 @@ function Actions({ item, agent, busy, onAction }) {
 export default function RequestList({ token, agent = false }) {
   const base = agent ? 'agent/requests' : 'requests'
   const [selected, select] = useState(null)
+  const search = useSearch(token, agent ? 'processing' : 'requests', () => select(null))
   const { data, busy, run, feedback, clearError } = usePortal(token, async api => {
-    const [items, types, policy] = await Promise.all([
-      api(base), agent ? [] : api('requests/types'), agent ? null : api('requests/attachments/policy'),
-    ])
-    return { items, types, policy }
+    if (agent) return {}
+    const [types, policy] = await Promise.all([api('requests/types'), api('requests/attachments/policy')])
+    return { types, policy }
   })
+
+  function submitted(item) {
+    search.reset()
+    select(item)
+  }
 
   function show(item) {
     select(null)
@@ -90,12 +96,13 @@ export default function RequestList({ token, agent = false }) {
     })
   }
 
-  function update(action, comment) {
+  function update(action, comment, item = selected) {
     run(async api => {
-      const path = base + '/' + selected.id + (agent ? '/actions' : '/reply')
-      const payload = { version: selected.version, comment }
+      const path = base + '/' + item.id + (agent ? '/actions' : '/reply')
+      const payload = { version: item.version, comment }
       if (agent) payload.action = action
       const result = await api(path, 'POST', payload)
+      search.reload()
       select(result)
       return 'Demande mise à jour · ' + result.status
     })
@@ -104,35 +111,49 @@ export default function RequestList({ token, agent = false }) {
   return <>
     <div className="row">
       <h1>{agent ? 'Traitement des demandes' : 'Mes demandes'}</h1>
-      <button className="secondary" disabled={busy} onClick={() => { select(null); run() }}>Actualiser</button>
+      <button className="secondary" disabled={busy} onClick={() => { select(null); search.reload(); run() }}>Actualiser</button>
     </div>
     {feedback}
     {data && !agent && <Submission types={data.types} policy={data.policy} busy={busy}
-      run={run} select={select} clearError={clearError} />}
-    {data && !data.items.length && <p className="empty">{agent ? 'Aucune demande pour vos habilitations.' : 'Aucune demande déposée.'}</p>}
-    {data?.items.map(item => <article key={item.id}>
+      run={run} select={submitted} clearError={clearError} />}
+    <SearchBar search={search} disabled={busy} />
+    {search.result?.items.map(item => <article className="request-card" key={item.id}>
       <div className="row">
-        <div>
-          <h2>{item.label}</h2>
-          <div className="muted">{item.reference} · {dateTime(item.created_at)}</div>
-          {agent && <div>{item.student}</div>}
-        </div>
+        <h2>{item.label}</h2>
         <span className="badge" data-state={item.status}>{item.status}</span>
+      </div>
+      <div className="muted reference">
+        <span>{item.reference}</span>
+        <CopyButton label="Copier la référence" text={item.reference} />
+      </div>
+      <div className="row services-actions">
+        <div>{agent && <strong>{item.student} · </strong>}<CampusTime value={item.created_at} /></div>
+        {agent && item.status === 'Soumise' && selected?.id !== item.id &&
+          <button disabled={busy} onClick={() => update('start', null, item)}>Prendre en charge</button>}
         <button className="secondary" aria-expanded={selected?.id === item.id}
-          disabled={busy} onClick={() => show(item)}>{selected?.id === item.id ? 'Fermer' : 'Consulter'}</button>
+          disabled={busy} onClick={() => show(item)}>
+          {selected?.id === item.id ? 'Fermer' :
+            !agent && item.status === 'En attente de précision' ? 'Répondre' : 'Consulter'}
+        </button>
       </div>
       {selected?.id === item.id && <>
         <p className="copy">{selected.description}</p>
         <Attachments token={token} requestId={item.id} />
         <h3>Historique</h3>
-        <ol className="timeline">
-          {selected.history.map(event => <li key={event.version}>
-            <strong>{event.status}</strong> · {event.actor_role} · <time>{dateTime(event.occurred_at)}</time>
+        <ol className="timeline" aria-label="Suivi de la demande">
+          {selected.history.map(event => <li key={event.version}
+            aria-current={event.version === selected.version ? 'step' : undefined}>
+            <div className="row">
+              <strong>{event.status}</strong>
+              <CampusTime value={event.occurred_at} />
+            </div>
+            <span className="muted">{event.actor_role}</span>
             {event.comment && <p className="copy">{event.comment}</p>}
           </li>)}
         </ol>
         <Actions key={selected.version} item={selected} agent={agent} busy={busy} onAction={update} />
       </>}
     </article>)}
+    <Pagination search={search} disabled={busy} />
   </>
 }

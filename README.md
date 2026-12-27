@@ -40,6 +40,7 @@ Ouvrir [SmartCampus](http://localhost:5173). Vite transmet les appels `/api` à 
 | `GET /api/me` | Envoyer `Authorization: Bearer <jeton>` pour obtenir l’identifiant, l’e-mail et le rôle du compte actif. |
 | `POST /api/logout` | Envoyer le même en-tête. L’API révoque la session et renvoie `204`. Répéter la requête avec le même jeton renvoie aussi `204`. |
 | `GET /api/dashboard` | Avec la session Bearer, charger la [synthèse par rôle](#tableau-de-bord-par-rôle) et les trois dernières annonces visibles. |
+| `GET /api/search/{scope}` | [Recherche et suivi des services](docs/SCRUM-36/README.md) avec filtres, tri et pagination selon les droits de la session. |
 | `GET /api/agenda` et `GET /api/agenda/export.ics` | [Agenda de démonstration](docs/SCRUM-33/README.md) et export des événements visibles sur la période filtrée. |
 | `POST /api/agenda` et `PUT /api/agenda/{id}` | Créer ou modifier un événement selon les droits de démonstration. |
 | `GET /api/groups` et `GET, POST /api/groups/{id}/resources` | [Cours et ressources par groupe](docs/SCRUM-34/README.md). La publication est réservée aux enseignants affectés. |
