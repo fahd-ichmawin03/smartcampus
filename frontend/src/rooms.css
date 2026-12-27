@@ -1,0 +1,13 @@
+.room-page { display: grid; gap: 1rem; }
+.room-grid, .room-fields { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.room-page .panel { min-width: 0; overflow-wrap: anywhere; }
+.room-fields { align-items: end; }
+.room-fields label { display: grid; gap: .35rem; }
+.room-fields input { min-width: 0; width: 100%; }
+.room-page dl { margin: 1rem 0; }
+.room-page dt { font-weight: 650; }
+.room-page dd { margin: 0 0 .6rem; }
+.room-entry { margin-block: .75rem; }
+.room-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.room-entry .room-actions, .room-page details form { margin-top: .9rem; }
+.room-page summary { cursor: pointer; font-weight: 600; }
