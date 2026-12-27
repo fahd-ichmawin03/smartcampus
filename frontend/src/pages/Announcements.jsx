@@ -1,12 +1,11 @@
 import React, { useRef, useState } from 'react'
 import { Pencil, Plus, Tag } from 'lucide-react'
+import { roles } from '../roles'
 import { dateTime, usePortal } from '../usePortal'
 
 export const path = '/annonces'
 export const label = 'Annonces'
 export const order = 1
-
-const roles = ['Étudiant', 'Agent administratif', 'Administrateur']
 
 function searchKey(text) {
   return text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { roles } from './roles'
 import { portalError, portalRequest } from './usePortal'
 
 export const kinds = ['Cours', 'Examen', 'Événement']
-export const audiences = ['Campus', 'Étudiant', 'Agent administratif', 'Administrateur', 'Privé']
+export const audiences = ['Campus', ...roles, 'Privé']
 
 export default function AgendaEditor({ token, item, day, close, saved }) {
   const dialog = useRef(null)

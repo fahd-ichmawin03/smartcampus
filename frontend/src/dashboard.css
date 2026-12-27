@@ -30,7 +30,7 @@
 .metric strong { display: block; color: var(--ink); font-size: 1.85rem; line-height: 1.25; }
 .overview { grid-template-columns: 1.1fr 1fr; align-items: start; }
 .overview .panel, .overview h2, .distribution dd { margin: 0; }
-.overview .panel + .panel { margin-top: 1.1rem; }
+.overview > div > .panel + .panel { margin-top: 1.1rem; }
 .overview .entry { padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .overview .entry + .entry { margin-top: 0; }
 .overview .copy { margin: 0; }
