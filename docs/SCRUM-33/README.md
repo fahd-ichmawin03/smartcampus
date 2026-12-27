@@ -1,6 +1,6 @@
 # SCRUM-33 · Agenda du campus
 
-L’agenda de démonstration affiche les événements enregistrés dans PostgreSQL via FastAPI. Chaque écran porte la mention « Données de démonstration » et les entrées ICS portent le préfixe « [Démo] ». Aucune source institutionnelle n’est connectée. L’établissement doit encore valider la source des emplois du temps, le fuseau et les droits de publication avant toute mise en service.
+L’agenda de démonstration affiche les événements enregistrés dans PostgreSQL via FastAPI. Une note sous le calendrier identifie les événements de démonstration et les entrées ICS portent le préfixe « [Démo] ». Aucune source institutionnelle n’est connectée. L’établissement doit encore valider la source des emplois du temps, le fuseau et les droits de publication avant toute mise en service.
 
 ## Essai sur une base de démonstration
 
@@ -19,11 +19,13 @@ Si un administrateur actif existe déjà, omettre la création et indiquer son e
 
 Ouvrir **Agenda** dans le menu ou accéder à `/agenda`. La vue **Mois** donne le détail du jour sélectionné. **Semaine** va du lundi au dimanche et **Liste** affiche les événements du mois dans l’ordre chronologique. Un événement sur plusieurs jours apparaît chaque jour concerné et une seule fois dans la liste ou l’export. Les filtres par titre ou lieu, type et audience se combinent. **Exporter en ICS** reprend toute la période filtrée, y compris en vue mensuelle où le détail montre un seul jour.
 
+Le filtre **Audience** propose « Campus » et le rôle du compte pour les étudiants et les agents. Les administrateurs disposent des cinq choix pour retrouver aussi les événements qu’ils ont créés. « Toutes les audiences » regroupe uniquement les événements autorisés pour le rôle actuel.
+
 | Audience | Comptes autorisés à consulter et exporter |
 | --- | --- |
 | Campus | Tous les comptes actifs connectés |
-| Étudiant, Agent administratif ou Administrateur | Le rôle choisi et le créateur |
-| Privé | Le créateur uniquement, y compris entre administrateurs |
+| Étudiant, Agent administratif ou Administrateur | Le rôle choisi et l’administrateur auteur |
+| Privé | L’administrateur auteur uniquement, y compris entre administrateurs |
 
 Seul un administrateur peut créer un événement. Par défaut le formulaire propose « Privé ». Seul l’administrateur auteur peut modifier l’entrée. La version empêche d’écraser une modification concurrente. En cas de conflit, fermer le formulaire et actualiser. Un fichier déjà téléchargé reste une copie indépendante.
 

@@ -58,7 +58,7 @@ def visible_events(token: Session, start: date, end: date, kind: Kind | None = N
                       creator_id = %(uid)s AND %(admin)s AS editable
                FROM agenda_events
                WHERE starts_at < %(end)s AND ends_at > %(start)s
-                 AND (creator_id = %(uid)s OR audience = 'Campus' OR audience = %(role)s)
+                 AND (audience = 'Campus' OR audience = %(role)s OR (%(admin)s AND creator_id = %(uid)s))
                  AND kind = coalesce(%(kind)s, kind)
                  AND audience = coalesce(%(audience)s, audience)
                ORDER BY starts_at, ends_at, id""",

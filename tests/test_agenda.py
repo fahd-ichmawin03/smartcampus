@@ -78,6 +78,21 @@ class AgendaTests(CampusCase):
         self.assertEqual(self.events(self.student, "&q=accueil"), [])
         self.assertEqual(self.events(self.student, "&q=STAT")[0]["id"], exam["id"])
 
+    def test_audience_follows_current_role_even_for_former_admin(self):
+        for audience in ("Campus", "Étudiant", "Agent administratif", "Administrateur", "Privé"):
+            self.create(audience=audience)
+        with connect() as db:
+            db.execute("UPDATE auth_users SET role = 'Étudiant' WHERE id = %s", (self.admin_id,))
+        for actor, role in ((self.student, "Étudiant"), (self.admin, "Étudiant"),
+                            (self.agent, "Agent administratif")):
+            with self.subTest(role=role):
+                self.assertCountEqual([e["audience"] for e in self.events(actor)], ["Campus", role])
+                self.assertEqual(len(self.export(actor)), 2)
+                for hidden in ("Agent administratif", "Administrateur", "Privé", "Étudiant"):
+                    if hidden != role:
+                        self.assertEqual(self.events(actor, "&audience=" + hidden), [])
+                        self.assertEqual(self.export(actor, "&audience=" + hidden), [])
+
     def test_overlap_half_open_and_ics_utc(self):
         self.create(starts_at="2025-12-31T23:00", ends_at="2026-01-01T00:00")
         self.create(starts_at="2026-02-01T00:00", ends_at="2026-02-01T01:00")

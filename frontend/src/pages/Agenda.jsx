@@ -96,6 +96,8 @@ export default function Agenda({ token, user }) {
   const [downloadError, setDownloadError] = useState('')
   const [exporting, setExporting] = useState(false)
   const [revision, refresh] = useState(0)
+  const isAdmin = user.role === 'Administrateur'
+  const filterAudiences = isAdmin ? audiences : ['Campus', user.role]
   const weekly = view === 'Semaine'
   const { start, end, days } = periodFor(day, weekly)
   const params = new URLSearchParams({ start, end })
@@ -159,11 +161,11 @@ export default function Agenda({ token, user }) {
       <button className="secondary" disabled={exporting || !events?.length} onClick={download}>
         <Download size={18} aria-hidden />Exporter en ICS
       </button>
-      {user.role === 'Administrateur' && <button onClick={() => edit({})}>
+      {isAdmin && <button onClick={() => edit({})}>
         <Plus size={18} aria-hidden />Ajouter un événement
       </button>}
     </div>
-    <p className="agenda-note"><span className="badge">Données de démonstration</span>Heure de Casablanca · Africa/Casablanca</p>
+    <p className="agenda-note">Heure de Casablanca · Africa/Casablanca</p>
     <div className="panel">
       <div className="row">
         <div className="view-switch" role="group" aria-label="Vue de l’agenda">
@@ -186,7 +188,7 @@ export default function Agenda({ token, user }) {
         </select></label>
         <label>Audience<select value={audience} onChange={event => setAudience(event.target.value)}>
           <option value="">Toutes les audiences</option>
-          {audiences.map(a => <option key={a}>{a}</option>)}
+          {filterAudiences.map(a => <option key={a}>{a}</option>)}
         </select></label>
       </div>
       <div className="period">
@@ -205,6 +207,7 @@ export default function Agenda({ token, user }) {
       </div>}
       {events && <Schedule events={events} days={days} view={view} selected={day} select={select} edit={edit} />}
     </div>
+    <p className="agenda-note">Cet agenda contient des événements de démonstration.</p>
     {editor && <AgendaEditor token={token} item={editor} day={day} close={() => edit(null)}
       saved={(date, text) => {
         select(date)
