@@ -35,14 +35,15 @@ export function usePortal(token, load) {
       if (action) setMessage(await action(api))
       setData(await load(api))
     } catch (e) {
-      setError(e.message)
+      setError(e instanceof TypeError || e instanceof SyntaxError
+        ? 'Service indisponible. Vérifiez votre connexion et réessayez.' : e.message)
     } finally { setBusy(false) }
   }
 
   useEffect(() => { run() }, [token])
 
   const feedback = <>
-    {busy && <p role="status">Chargement…</p>}
+    {busy && <p className="loading" role="status">Chargement…</p>}
     {message && <p role="status">{message}</p>}
     {error && <p className="error" role="alert">{error}</p>}
   </>

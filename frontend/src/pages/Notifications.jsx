@@ -13,7 +13,8 @@ export default function Notifications({ token }) {
       <button className="secondary" disabled={busy} onClick={() => run()}>Actualiser</button>
     </div>
     {feedback}
-    {data && <p>{data.length ? 'Non lues · ' + data.filter(n => !n.read_at).length : 'Aucune notification.'}</p>}
+    {data?.length === 0 && <p className="empty">Aucune notification.</p>}
+    {data?.length > 0 && <p>Non lues · {data.filter(n => !n.read_at).length}</p>}
     {data?.map(item => <article className={item.read_at ? '' : 'unread'} key={item.id}>
       <div className="row">
         <div><strong>{item.message}</strong><br /><time>{dateTime(item.created_at)}</time></div>
