@@ -55,19 +55,23 @@ def active_types(token: Session):
 @router.post("", status_code=201)
 def submit(form: Submission, token: Session):
     with transaction(token, Role.STUDENT) as (db, user):
-        active = db.execute(
-            "SELECT code FROM request_types WHERE code = %s AND is_active FOR SHARE",
-            (form.type_code,),
-        ).fetchone()
-        if not active:
-            raise HTTPException(422, "Type de demande inconnu ou inactif.")
-        item = db.execute(
-            """INSERT INTO campus_requests(reference, student_id, type_code, description)
-               VALUES (%s, %s, %s, %s) RETURNING *""",
-            ("DEM-" + uuid4().hex.upper(), user["id"], form.type_code, form.description),
-        ).fetchone()
-        record(db, user, item)
-        return item
+        return create_request(db, user, form)
+
+
+def create_request(db, user, form):
+    active = db.execute(
+        "SELECT code FROM request_types WHERE code = %s AND is_active FOR SHARE",
+        (form.type_code,),
+    ).fetchone()
+    if not active:
+        raise HTTPException(422, "Type de demande inconnu ou inactif.")
+    item = db.execute(
+        """INSERT INTO campus_requests(reference, student_id, type_code, description)
+           VALUES (%s, %s, %s, %s) RETURNING *""",
+        ("DEM-" + uuid4().hex.upper(), user["id"], form.type_code, form.description),
+    ).fetchone()
+    record(db, user, item)
+    return item
 
 
 @router.get("")

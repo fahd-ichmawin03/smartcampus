@@ -9,10 +9,11 @@ from fastapi.responses import JSONResponse
 import psycopg
 
 from . import routes
+from .attachments import lifespan
 from .auth import router
 from .database import DatabaseNotConfigured, connect
 
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 app.include_router(router)
 for module in iter_modules(routes.__path__, routes.__name__ + "."):
     app.include_router(import_module(module.name).router)

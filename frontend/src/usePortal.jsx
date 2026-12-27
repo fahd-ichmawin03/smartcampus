@@ -5,10 +5,14 @@ export function dateTime(value) {
 }
 
 export async function portalRequest(token, path, method = 'GET', body, signal) {
+  const multipart = body instanceof FormData
   const response = await fetch('/api/' + path, {
     method, signal, cache: 'no-store',
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: body && JSON.stringify(body),
+    headers: {
+      Authorization: 'Bearer ' + token,
+      ...(!multipart && { 'Content-Type': 'application/json' }),
+    },
+    body: multipart ? body : body && JSON.stringify(body),
   })
   if (response.status === 401 || response.status === 403) {
     window.location.replace('/')
@@ -18,7 +22,8 @@ export async function portalRequest(token, path, method = 'GET', body, signal) {
     const { detail } = await response.json()
     throw new Error(typeof detail === 'string' ? detail : 'Vérifiez les champs du formulaire.')
   }
-  if (response.headers.get('Content-Type')?.startsWith('text/calendar')) return response.blob()
+  if (response.headers.get('Content-Disposition')?.startsWith('attachment') ||
+      response.headers.get('Content-Type')?.startsWith('text/calendar')) return response.blob()
   if (response.status !== 204) return response.json()
 }
 
@@ -54,5 +59,5 @@ export function usePortal(token, load) {
     {message && <p role="status">{message}</p>}
     {error && <p className="error" role="alert">{error}</p>}
   </>
-  return { data, busy, error, run, feedback }
+  return { data, busy, error, run, feedback, clearError: () => setError('') }
 }

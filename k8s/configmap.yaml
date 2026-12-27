@@ -3,6 +3,7 @@ kind: ConfigMap
 metadata:
   name: smartcampus-config
 data:
+  ATTACHMENT_RETENTION_DAYS: ""
   POSTGRES_DB: smartcampus
   POSTGRES_USER: smartcampus
   POSTGRES_HOST: db
