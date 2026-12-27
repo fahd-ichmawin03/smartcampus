@@ -122,13 +122,13 @@ function Editor({ item, close, categories, busy, run }) {
   </form>
 }
 
-export default function Announcements({ token, user }) {
+export default function Announcements({ token, user, target }) {
   const staff = user.role === 'Agent administratif'
   const [mine, setMine] = useState(false)
   const [editing, edit] = useState(null)
-  const search = useSearch(token, mine ? 'my-announcements' : 'announcements')
+  const search = useSearch(token, mine ? 'my-announcements' : 'announcements', null, target)
   const { data, busy, run: perform, feedback } = usePortal(token, async api => ({
-    categories: staff ? await api('announcements/categories') : [],
+    categories: staff && !target ? await api('announcements/categories') : [],
   }))
 
   function run(action) {
@@ -148,7 +148,7 @@ export default function Announcements({ token, user }) {
   return <>
     <div className="row">
       <h1>{mine ? 'Mes annonces' : 'Annonces du campus'}</h1>
-      {staff && <button disabled={busy} onClick={() => { setMine(!mine); edit(null); search.reset() }}>
+      {staff && !target && <button disabled={busy} onClick={() => { setMine(!mine); edit(null); search.reset() }}>
         {mine ? 'Voir les publications' : 'Mes annonces'}
       </button>}
       <button className="secondary" disabled={busy} onClick={() => { edit(null); run() }}>Actualiser</button>
@@ -159,7 +159,11 @@ export default function Announcements({ token, user }) {
       {editing ? <Editor item={editing} categories={data.categories} busy={busy} run={run} close={() => edit(null)} />
         : <button disabled={busy || !data.categories.length} onClick={() => edit({})}>Nouvelle annonce</button>}
     </>}
-    <SearchBar search={search} disabled={busy} />
+    {target ? <>
+      <div className="row"><a href="/notifications">Retour aux notifications</a><a href="/annonces">Toutes les annonces</a></div>
+      {search.error && <p role="alert">{search.error}</p>}
+      {search.result?.total === 0 && <p className="empty">Cette annonce n’est plus disponible.</p>}
+    </> : <SearchBar search={search} disabled={busy} />}
     {search.result?.items.map(item => <article key={item.id}>
       <div className="row">
         <span className="badge">{item.category}</span>

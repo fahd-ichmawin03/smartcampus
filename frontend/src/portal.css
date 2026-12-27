@@ -98,7 +98,6 @@ article, .panel {
 }
 .account-form { display: grid; align-items: end; gap: 1rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); }
 .account-form :is(input,select) { margin-bottom: 0; }
-.unread { border-left: .35rem solid var(--blue); }
 .muted, time { color: var(--muted); font-size: .93rem; }
 .copy { white-space: pre-wrap; line-height: 1.65; }
 .badge { display: inline-block; padding: .3rem .75rem; border-radius: 2rem; color: #12534d; background: #d8f5ef; font-size: .9rem; font-weight: 700; }

@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from ..auth import Role
 from ..campus import Session, transaction
 from .courses import assigned_groups
+from .notifications import unread_count
 
 router = APIRouter(prefix="/api/dashboard", tags=["Tableau de bord"])
 
@@ -53,14 +54,10 @@ def dashboard(token: Session):
                ORDER BY a.published_at DESC, a.id DESC LIMIT 3""",
             (user["role"],),
         ).fetchall()
-        unread = db.execute(
-            "SELECT count(*) AS n FROM notifications WHERE recipient_id = %s AND read_at IS NULL",
-            (user["id"],),
-        ).fetchone()
         result = {
             "requests_by_status": counts,
             "requests": items,
-            "unread_count": unread["n"],
+            "unread_count": unread_count(db, user["id"]),
             "announcement_count": announcements[0]["total"] if announcements else 0,
             "announcements": [{k: v for k, v in row.items() if k != "total"} for row in announcements],
         }

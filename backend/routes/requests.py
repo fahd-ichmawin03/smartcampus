@@ -23,16 +23,16 @@ def record(db, user, item, comment=None):
     if user["role"] == Role.STUDENT:
         action = "Nouvelle demande" if item["version"] == 1 else "Réponse de l’étudiant"
         db.execute(
-            """INSERT INTO notifications(recipient_id, message)
-               SELECT u.id, %s FROM agent_request_permissions p
+            """INSERT INTO notifications(recipient_id, request_id, message)
+               SELECT u.id, %s, %s FROM agent_request_permissions p
                JOIN auth_users u ON u.id = p.agent_id
                WHERE p.request_type_code = %s AND u.role = %s AND u.is_active""",
-            (f"{action} · {item['reference']}", item["type_code"], Role.STAFF.value),
+            (item["id"], f"{action} · {item['reference']}", item["type_code"], Role.STAFF.value),
         )
     else:
         db.execute(
-            "INSERT INTO notifications(recipient_id, message) VALUES (%s, %s)",
-            (item["student_id"], f"{item['reference']} · {item['status']}"),
+            "INSERT INTO notifications(recipient_id, request_id, message) VALUES (%s, %s, %s)",
+            (item["student_id"], item["id"], f"{item['reference']} · {item['status']}"),
         )
 
 

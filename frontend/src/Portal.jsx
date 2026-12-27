@@ -4,6 +4,7 @@ import { Bell, BookOpen, CalendarDays, ClipboardList, Files, GraduationCap,
 import Accounts from './Accounts'
 import Dashboard from './Dashboard'
 import { usePortal } from './usePortal'
+import { useNotifications } from './useNotifications'
 import './portal.css'
 
 const pages = [
@@ -62,14 +63,18 @@ function Profile({ token, links, logout, busy }) {
 export function Portal({ user, token, logout, busy, message }) {
   const drawer = useRef(null)
   const content = useRef(null)
-  const [path, setPath] = useState(window.location.pathname)
+  const [route, setRoute] = useState(window.location.pathname + window.location.search)
+  const [path, query] = route.split('?')
+  const rawId = new URLSearchParams(query).get('id')
+  const target = /^[1-9]\d{0,17}$/.test(rawId) ? rawId : null
   const links = pages.filter(page => page.roles ? page.roles.includes(user.role) : !page.role || page.role === user.role)
   const active = links.find(page => page.path === path) || links[0]
   const Page = active.default
+  const notices = useNotifications(token, active.path)
 
   function showPage() {
     drawer.current?.close()
-    setPath(window.location.pathname)
+    setRoute(window.location.pathname + window.location.search)
     content.current?.focus({ preventScroll: true })
   }
 
@@ -81,10 +86,10 @@ export function Portal({ user, token, logout, busy, message }) {
     const link = event.target.closest('a[href]')
     if (!link || link.target || link.hasAttribute('download')) return
     const href = link.getAttribute('href')
-    if (!links.some(page => page.path === href)) return
+    if (!href || !links.some(page => page.path === href.split('?')[0])) return
 
     event.preventDefault()
-    if (href !== path) window.history.pushState(null, '', href)
+    if (href !== route) window.history.pushState(null, '', href)
     showPage()
     window.scrollTo(0, 0)
   }
@@ -113,6 +118,9 @@ export function Portal({ user, token, logout, busy, message }) {
         const Icon = icons[page.path] || Files
         return <a key={page.path} href={page.path} aria-current={page === active ? 'page' : undefined}>
           <Icon size={20} aria-hidden />{page.label}
+          {page.path === '/notifications' && notices.unread > 0 && <span className="nav-count">
+            {notices.unread}<span className="notice-sr"> non lue{notices.unread === 1 ? '' : 's'}</span>
+          </span>}
         </a>
       })}
     </nav>
@@ -139,7 +147,7 @@ export function Portal({ user, token, logout, busy, message }) {
       {message && <p role="alert">{message}</p>}
       {Page === Profile
         ? <Profile token={token} links={links} logout={logout} busy={busy} />
-        : <Page token={token} user={user} />}
+        : <Page key={route} token={token} user={user} target={target} notices={notices} />}
     </main>
   </div>
 }

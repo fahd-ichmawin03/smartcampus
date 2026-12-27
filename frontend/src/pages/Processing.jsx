@@ -6,6 +6,6 @@ export const label = 'Traitement des demandes'
 export const role = 'Agent administratif'
 export const order = 2
 
-export default function Processing({ token }) {
-  return <RequestList token={token} agent />
+export default function Processing({ token, target }) {
+  return <RequestList token={token} target={target} agent />
 }
