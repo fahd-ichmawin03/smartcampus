@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
 import { Bell, BookOpen, ClipboardList, Files, Megaphone, RefreshCw, Users } from 'lucide-react'
 import { dateTime, usePortal } from './usePortal'
+import AnnouncementTitle from './AnnouncementTitle'
 import './dashboard.css'
 
 const statuses = ['Soumise', 'En cours', 'En attente de précision', 'Complétée', 'Rejetée']
@@ -64,12 +65,12 @@ function Announcements({ items }) {
   return <section className="panel">
     <h2>Dernières annonces</h2>
     {!items.length && <p className="muted">Aucune annonce publiée pour votre espace.</p>}
-    {items.map(item => <div key={item.id} className="entry">
+    {items.map(item => <div key={item.id} className="entry announcement-card">
       <div className="row">
         <span className="badge">{item.category}</span>
         <time dateTime={item.published_at}>{dateTime(item.published_at)}</time>
       </div>
-      <h3>{item.title}</h3>
+      <AnnouncementTitle item={item} heading="h3" />
       <p className="copy">{item.body}</p>
     </div>)}
     <a className="more" href="/annonces">Toutes les annonces</a>

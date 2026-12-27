@@ -16,17 +16,11 @@ function Notice({ item, agent, busy, refresh, openPage }) {
   const announcement = item.announcement_id != null
   const summary = request ? item.message.replace(item.reference, 'DEM-…' + item.reference.slice(-8)) : ''
   const heading = request ? item.request_type : announcement ? item.announcement_title : item.message
-  const link = request ? (agent ? '/traitement' : '/demandes') + '?id=' + item.request_id :
+  const destination = request ? (agent ? '/traitement' : '/demandes') + '?id=' + item.request_id :
     announcement ? '/annonces?id=' + item.announcement_id : null
 
-  async function openNotice(event) {
-    if (item.read_at) return
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button === 1) {
-      refresh(item.id)
-      return
-    }
-    event.preventDefault()
-    if (await refresh(item.id, { opening: true })) openPage(link)
+  async function openNotice() {
+    if (item.read_at || await refresh(item.id, { opening: true })) openPage(destination)
   }
 
   return <article className="notice" data-unread={!item.read_at}>
@@ -37,17 +31,15 @@ function Notice({ item, agent, busy, refresh, openPage }) {
         <CampusTime value={item.created_at} />
         <span className="notice-state">{item.read_at ? 'Lue' : 'Non lue'}</span>
       </div>
-      <h2>{heading}</h2>
+      <h2>{destination ? <button type="button" className="card-title notice-primary"
+        disabled={busy} onClick={openNotice}>{heading}</button> : heading}</h2>
       {request && <p className="muted" title={item.message}>
         <span aria-hidden>{summary}</span><span className="notice-sr">{item.message}</span>
       </p>}
-      {(link || !item.read_at) && <div className="notice-actions">
-        {link && <a className="notice-primary" href={link} onClick={openNotice}
-          onAuxClick={event => { if (event.button === 1) openNotice(event) }}>{request ? 'Ouvrir le dossier' : 'Voir l’annonce'}
-          <span className="notice-sr"> · {heading}</span></a>}
-        {!item.read_at && <button className={link ? 'notice-read' : 'notice-primary'} disabled={busy} onClick={() => refresh(item.id)}>
+      {!item.read_at && <div className="notice-actions">
+        <button className={destination ? 'notice-read' : 'notice-primary'} disabled={busy} onClick={() => refresh(item.id)}>
           <Check aria-hidden size={17} />Marquer comme lue<span className="notice-sr"> · {heading}</span>
-        </button>}
+        </button>
       </div>}
     </div>
   </article>

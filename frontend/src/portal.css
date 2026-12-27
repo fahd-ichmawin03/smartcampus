@@ -47,6 +47,34 @@ article, .panel {
   padding: clamp(1rem, 3vw, 1.6rem);
   box-shadow: 0 4px 12px #22456306;
 }
+.card-title, .card-title:hover {
+  display: block;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.card-title::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.announcement-card { position: relative; }
+.announcement-card:has(.card-title:hover) { background: #edf4ff; }
+.announcement-card:has(.card-title:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.announcement-card > .copy-action, .announcement-card > .actions button { position: relative; z-index: 1; }
+.announcement-reader {
+  width: min(40rem, 94vw);
+  max-height: 88dvh;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.announcement-reader h2 { margin: 1.25rem 0 .35rem; font-size: 1.45rem; }
+.announcement-reader .copy { margin: 1.25rem 0; }
 .profile-card {
   display: flex;
   align-items: center;

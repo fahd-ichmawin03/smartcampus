@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react'
 import { Pencil, Plus, Tag } from 'lucide-react'
+import AnnouncementTitle from '../AnnouncementTitle'
 import { roles } from '../roles'
 import { usePortal } from '../usePortal'
 import { CampusTime, CopyButton, Pagination, SearchBar, useSearch } from '../Search'
@@ -164,13 +165,13 @@ export default function Announcements({ token, user, target }) {
       {search.error && <p role="alert">{search.error}</p>}
       {search.result?.total === 0 && <p className="empty">Cette annonce n’est plus disponible.</p>}
     </> : <SearchBar search={search} disabled={busy} />}
-    {search.result?.items.map(item => <article key={item.id}>
+    {search.result?.items.map(item => <article key={item.id} className={target ? undefined : 'announcement-card'}>
       <div className="row">
         <span className="badge">{item.category}</span>
         {mine && <strong>{item.status}</strong>}
         <CampusTime value={item.published_at ?? item.created_at} />
       </div>
-      <h2>{item.title}</h2>
+      {target ? <h2>{item.title}</h2> : <AnnouncementTitle item={item} />}
       <p className="copy">{item.body}</p>
       {!mine && <CopyButton text={item.title + '\n' + item.body} label="Copier l’annonce" />}
       {mine && <p className="muted">{item.audience.join(' · ')}</p>}

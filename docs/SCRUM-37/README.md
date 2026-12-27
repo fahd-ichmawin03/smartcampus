@@ -4,11 +4,12 @@ Dans **Notifications**, choisir **Toutes**, **Non lues** ou **Lues**, puis séle
 
 - Le compteur du menu et la carte de l’accueil indiquent le total des notifications non lues du compte. Le compteur de l’onglet **Non lues** tient compte du type sélectionné.
 - **Marquer comme lue** permet de lire une notification sans ouvrir le dossier ou l’annonce. **Tout marquer comme lu** s’applique à l’ensemble du compte, même si des filtres masquent certaines notifications. Une indication le rappelle quand d’autres types contiennent des messages non lus.
-- Cliquer sur la carte ou activer son lien au clavier marque la notification comme lue et ouvre le dossier ou l’annonce. Une carte sans lien passe simplement à l’état **Lue**. Si l’enregistrement échoue, le centre affiche l’erreur et permet de réessayer. **Retour aux notifications** ramène à la liste.
+- Cliquer sur la carte ou activer son titre au clavier marque la notification comme lue et ouvre le dossier ou l’annonce. Une carte sans destination disponible passe simplement à l’état **Lue**. Si l’enregistrement échoue, le centre affiche l’erreur et permet de réessayer. **Retour aux notifications** ramène à la liste.
 - Le centre se met à jour après une action, au retour dans l’onglet et toutes les 60 secondes lorsque l’onglet est visible. **Actualiser** conserve les filtres et ne recharge pas la page. En cas d’erreur, une nouvelle tentative permet de vérifier l’état enregistré.
+- Sur l’accueil, dans **Annonces** et dans **Mes annonces**, cliquer sur une carte ouvre une fenêtre de lecture. **Fermer** ou la touche Échap ramène à la carte en conservant les filtres et la page. Les boutons de copie, de modification, de publication et d’archivage restent indépendants.
 - Les notifications restent internes au portail. Aucun e-mail ni SMS n’est envoyé.
 
-[Étudiant](student.png) · [Mobile](mobile.png) · [Agent](agent.png) · [Administration](admin.png) · [Dossier ouvert](dossier.png)
+[Étudiant](student.png) · [Mobile](mobile.png) · [Agent](agent.png) · [Administration](admin.png) · [Dossier ouvert](dossier.png) · [Lecture d’une annonce](annonce.png)
 
 ## Mise en service
 

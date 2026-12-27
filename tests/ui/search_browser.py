@@ -66,13 +66,45 @@ class SearchBrowserTests(BrowserCase):
         })
         self.visit(self.agent, "/annonces")
         self.button("Mes annonces").click()
+        self.button("Réunion").click()
+        expect(self.page.get_by_role("dialog", name="Réunion")).to_contain_text("Brouillon")
+        self.button("Fermer").click()
         self.button("Publier").click()
         expect(self.page.locator("article")).to_contain_text("Publiée")
+        expect(self.page.get_by_role("dialog")).to_have_count(0)
         self.visit(self.student, "/annonces")
         self.button("Filtres").click()
         self.page.locator(".search-fields select").select_option(label="Campus")
         self.page.locator(".query-field input").fill("reunion")
         expect(self.page.locator("article h2")).to_have_text("Réunion")
+        self.button("Réunion").press("Enter")
+        expect(self.page.get_by_role("dialog", name="Réunion")).to_contain_text("Amphi A")
+        self.page.keyboard.press("Escape")
+        expect(self.button("Réunion")).to_be_focused()
+        expect(self.page.locator(".query-field input")).to_have_value("reunion")
+        expect(self.page.locator(".search-fields select")).to_have_value(str(category["id"]))
+
+    def test_announcement_cards_dashboard_and_mobile(self):
+        category = self.call("POST", "announcements/categories", self.agent, 201, {"label": "Stages"})
+        item = self.call("POST", "announcements", self.agent, 201, {
+            "category_id": category["id"], "title": "Forum", "body": "Bâtiment B", "audience": ["Étudiant"],
+        })
+        self.call("POST", f"announcements/{item['id']}/publish", self.agent, 200, {"version": 1})
+        p = self.page
+        p.set_viewport_size({"width": 320, "height": 740})
+        self.visit(self.student, "/")
+        p.locator(".announcement-card").click(position={"x": 15, "y": 19})
+        dialog = p.get_by_role("dialog", name="Forum")
+        expect(dialog).to_contain_text("Bâtiment B")
+        self.button("Fermer").click()
+        p.get_by_role("link", name="Toutes les annonces").click()
+        self.button("Copier l’annonce").click()
+        expect(dialog).to_have_count(0)
+        p.locator(".announcement-card").click(position={"x": 10, "y": 10})
+        expect(dialog).to_contain_text("Bâtiment B")
+        self.assertTrue(dialog.evaluate("el => el.scrollWidth <= el.clientWidth"))
+        self.button("Fermer").click()
+        expect(dialog).to_have_count(0)
 
 
 if __name__ == "__main__":
