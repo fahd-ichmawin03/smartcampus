@@ -1,4 +1,5 @@
 import React from 'react'
+import Integration from './Integration'
 import { usePortal } from './usePortal'
 import { roles } from './roles'
 
@@ -46,6 +47,7 @@ export default function Accounts({ token }) {
       <h1 id="admin-title">Gestion des comptes</h1>
       <button className="secondary" disabled={busy} onClick={() => run()}>Actualiser</button>
     </div>
+    <Integration token={token} />
     <h2>Créer un compte</h2>
     <form className="panel account-form" onSubmit={event => save(event)}>
       <label>E-mail<input name="email" type="email" maxLength="254" required /></label>

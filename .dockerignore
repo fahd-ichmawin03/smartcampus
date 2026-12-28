@@ -3,6 +3,7 @@
 !backend/*.py
 !backend/*.txt
 !backend/*.sql
+!backend/si_demo.json
 !backend/migrations/
 !backend/migrations/*.sql
 !backend/routes/

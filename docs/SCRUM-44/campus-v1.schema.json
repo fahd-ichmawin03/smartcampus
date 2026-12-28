@@ -1,0 +1,185 @@
+{
+  "$defs": {
+    "Event": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "pattern": "^[A-Z][A-Z0-9-]{1,31}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Title",
+          "type": "string"
+        },
+        "location": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Location",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "Cours",
+            "Examen",
+            "\u00c9v\u00e9nement"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "audience": {
+          "enum": [
+            "\u00c9tudiant",
+            "Enseignant"
+          ],
+          "title": "Audience",
+          "type": "string"
+        },
+        "starts_at": {
+          "format": "date-time",
+          "title": "Starts At",
+          "type": "string"
+        },
+        "ends_at": {
+          "format": "date-time",
+          "title": "Ends At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "location",
+        "kind",
+        "audience",
+        "starts_at",
+        "ends_at"
+      ],
+      "title": "Event",
+      "type": "object"
+    },
+    "Group": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "pattern": "^[A-Z][A-Z0-9-]{1,31}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "course": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Course",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "members": {
+          "items": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Members",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "course",
+        "name",
+        "members"
+      ],
+      "title": "Group",
+      "type": "object"
+    },
+    "Person": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "pattern": "^[A-Z][A-Z0-9-]{1,31}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "email": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "pattern": "^[a-z0-9.-]{1,64}@example\\.invalid$",
+          "title": "Email",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "\u00c9tudiant",
+            "Enseignant"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "email",
+        "role"
+      ],
+      "title": "Person",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "1",
+      "title": "Version",
+      "type": "string"
+    },
+    "people": {
+      "items": {
+        "$ref": "#/$defs/Person"
+      },
+      "maxItems": 100,
+      "title": "People",
+      "type": "array"
+    },
+    "groups": {
+      "items": {
+        "$ref": "#/$defs/Group"
+      },
+      "maxItems": 50,
+      "title": "Groups",
+      "type": "array"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/Event"
+      },
+      "maxItems": 50,
+      "title": "Events",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "people",
+    "groups",
+    "events"
+  ],
+  "title": "Batch",
+  "type": "object"
+}
