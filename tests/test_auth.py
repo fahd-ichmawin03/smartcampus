@@ -252,7 +252,7 @@ class PostgresAuthTests(IsolatedPostgresTests):
         created = self.client.post(base, json=data, headers=admin)
         self.assertEqual(created.status_code, 201, created.text)
         path = f"{base}/{created.json()['id']}"
-        duplicate = self.client.post(base, json=dict(data, email=email.upper()), headers=admin)
+        duplicate = self.client.post(base, json=dict(data, email="  " + email.upper() + " "), headers=admin)
         self.assertEqual(duplicate.status_code, 409)
         self.assertIn(email, [u["email"] for u in self.client.get(base, headers=admin).json()])
         invalid = self.client.post(base, json=dict(data, role="inconnu"), headers=admin)

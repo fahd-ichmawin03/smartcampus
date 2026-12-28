@@ -1,0 +1,7 @@
+services:
+  frontend:
+    ports: !reset []
+  db:
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql/data

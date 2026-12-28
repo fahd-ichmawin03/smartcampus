@@ -112,7 +112,7 @@ class Cluster:
                      "-d recette_restore /tmp/recette.dump")
 
 
-def exercise(cluster, a, b):
+def exercise(cluster, a, b, seed_local=None):
     password = secrets.token_urlsafe(24)
     seed = """
 from backend.auth import hash_password, Role
@@ -127,7 +127,10 @@ with connect() as db:
         if name == 'staff':
             db.execute('INSERT INTO agent_request_permissions VALUES (%s,%s)', (uid,'attestation-scolarite'))
 """
-    cluster.kubectl("exec", "-i", "deployment/smartcampus", "--", "python", "-c", seed, stdin=password)
+    if seed_local:
+        seed_local(password)
+    else:
+        cluster.kubectl("exec", "-i", "deployment/smartcampus", "--", "python", "-c", seed, stdin=password)
 
     def login(name, port=a, secret=password, expected=200):
         return http(port, "login", body={"email": name + "@example.org", "password": secret}, expected=expected)
@@ -157,7 +160,7 @@ with connect() as db:
     http(b, "me", other, expected=401)
     http(b, "admin/accounts", student, expected=403)
     other = login("other")["access_token"]
-    trace("T02 OK · révocation 401, expiration 401, administration 403 sur la seconde réplique")
+    trace("T02 OK · révocation 401, expiration 401, administration 403")
 
     staff = login("staff")["access_token"]
     peer = login("peer")["access_token"]
