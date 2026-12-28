@@ -46,8 +46,8 @@ def http(port, path, token=None, body=None, expected=200, method=None):
 
 
 class Cluster:
-    def __init__(self):
-        self.namespace = "scrum40-" + secrets.token_hex(5)
+    def __init__(self, namespace_prefix="scrum40"):
+        self.namespace = namespace_prefix + "-" + secrets.token_hex(5)
         self.command = ["kubectl", "--context", "minikube", "-n", self.namespace]
 
     def kubectl(self, *args, stdin=None):
@@ -73,29 +73,29 @@ class Cluster:
                                 "api=" + image, "-o", "json")
         self.kubectl("create", "-f", "-", stdin=manifest)
         self.kubectl("rollout", "status", "deployment/smartcampus", "--timeout=180s")
-        self.kubectl("exec", "deployment/smartcampus", "--", "python", "-m", "backend.manage_auth", "init-db")
 
     def sql(self, query, database="smartcampus"):
         return self.kubectl("exec", "-i", "deployment/smartcampus-postgres", "--", "psql", "-XAtq",
                             "-v", "ON_ERROR_STOP=1", "-U", "smartcampus", "-d", database, stdin=query)
 
     @contextmanager
-    def forward(self, pod):
+    def forward(self, name, *, resource="pod", remote_port=8080):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-        process = subprocess.Popen(self.command + ["port-forward", "--address=127.0.0.1", "pod/" + pod,
-                                    f"{port}:8080"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        process = subprocess.Popen(self.command + ["port-forward", "--address=127.0.0.1", resource + "/" + name,
+                                    f"{port}:{remote_port}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             deadline = time.monotonic() + 30
             while process.poll() is None and time.monotonic() < deadline:
                 try:
-                    http(port, "database-check")
-                    break
+                    if http(port, "database-check", expected=None) == 200:
+                        break
                 except (URLError, OSError):
-                    time.sleep(.2)
+                    pass
+                time.sleep(.2)
             else:
-                raise RuntimeError("Port-forward indisponible pour " + pod)
+                raise RuntimeError("Port-forward indisponible pour " + name)
             yield port
         finally:
             if process.poll() is None:
