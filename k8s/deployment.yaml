@@ -16,7 +16,7 @@ spec:
         - name: api
           image: smartcampus:1.0
           imagePullPolicy: IfNotPresent
-          command: ["sh", "-ec", "python -m backend.manage_auth init-db && exec uvicorn backend.main:app --host 0.0.0.0 --port 8080"]
+          command: ["sh", "-ec", "python -m backend.manage_auth init-db && exec uvicorn backend.main:app --no-access-log --host 0.0.0.0 --port 8080"]
           ports:
             - name: http
               containerPort: 8080
@@ -25,15 +25,21 @@ spec:
                 name: smartcampus-config
             - secretRef:
                 name: smartcampus-secret
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
           readinessProbe:
             httpGet:
-              path: /api/database-check
+              path: /health/ready
               port: http
             periodSeconds: 10
             timeoutSeconds: 6
           livenessProbe:
             httpGet:
-              path: /docs
+              path: /health/live
               port: http
             initialDelaySeconds: 5
             periodSeconds: 10

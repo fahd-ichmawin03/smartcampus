@@ -1,0 +1,22 @@
+services:
+  api:
+    environment:
+      SC_METRICS: "1"
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./infra/monitor/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/monitor/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "127.0.0.1:19090:9090"
+  grafana:
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Mot de passe local requis}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      - "127.0.0.1:13000:3000"
+    volumes:
+      - ./infra/monitor/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/monitor/campus.json:/var/lib/grafana/dashboards/campus.json:ro
