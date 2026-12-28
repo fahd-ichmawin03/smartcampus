@@ -1,0 +1,10 @@
+.si-panel, .si-preview { display: grid; gap: .8rem; min-width: 0; overflow-wrap: anywhere; }
+.si-panel { border-inline-start: .3rem solid #007568; margin-block: 1.5rem; }
+.si-panel :is(p,h2) { margin: 0; }
+.si-panel button { justify-self: start; white-space: normal; }
+.si-panel summary { cursor: pointer; font-weight: 700; }
+.si-panel li { padding-block: .45rem; }
+.si-preview { padding: 1rem; background: #edf8f5; border-radius: .8rem; }
+.si-preview label { display: flex; align-items: center; gap: .6rem; }
+.si-preview input[type=checkbox] { width: 1.15rem; height: 1.15rem; flex: none; }
+@media (max-width: 40rem) { .si-panel button { width: 100%; } }

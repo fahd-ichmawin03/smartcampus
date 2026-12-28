@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "issuer": "https://identity.example.invalid",
+  "client_id": "smartcampus-staging",
+  "response_type": "code",
+  "code_challenge_method": "S256",
+  "scope": "openid",
+  "redirect_uri": "https://portal.example.invalid/oidc/callback",
+  "automatic_link_by_email": false,
+  "automatic_role_import": false
+}

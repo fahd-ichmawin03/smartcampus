@@ -1,5 +1,7 @@
 # SmartCampus
 
+[Démo SI et prérequis institutionnels](docs/SCRUM-44/README.md)
+
 [Mesures et charge de recette](docs/SCRUM-43/README.md)
 
 [CI, recette et livraison staging](docs/SCRUM-42/README.md) · [Audit Jenkins nº 13](docs/SCRUM-42/audit-jenkins.md)
