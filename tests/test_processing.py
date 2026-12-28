@@ -28,6 +28,12 @@ class ProcessingTests(CampusCase):
         return self.call("POST", self.actions, self.agent, status,
                          dict(action=action, version=version, comment=comment))
 
+    def test_grant_changes_access_without_relogin(self):
+        path = f"admin/accounts/{self.colleague_id}/request-permissions/{self.code}"
+        for enabled, expected in ((True, 200), (False, 404)):
+            self.call("PUT", path, self.admin, 204, {"enabled": enabled})
+            self.call("GET", "agent/" + self.path, self.colleague, expected)
+
     def test_agent_permissions_and_revocation(self):
         with connect() as db:
             db.execute("INSERT INTO request_types VALUES ('autre','Autre',false)")
