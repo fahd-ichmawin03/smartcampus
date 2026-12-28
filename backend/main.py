@@ -8,12 +8,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import psycopg
 
-from . import routes
+from . import routes, telemetry
 from .attachments import lifespan
 from .auth import router
 from .database import DatabaseNotConfigured, connect
 
 app = FastAPI(lifespan=lifespan)
+app.add_middleware(telemetry.Traffic)
+app.get("/health/live", include_in_schema=False)(telemetry.live)
+app.get("/health/ready", include_in_schema=False)(telemetry.readiness)
+app.get("/metrics", include_in_schema=False)(telemetry.metrics)
 app.include_router(router)
 for module in iter_modules(routes.__path__, routes.__name__ + "."):
     app.include_router(import_module(module.name).router)

@@ -1,4 +1,5 @@
 fastapi
+prometheus-client==0.22.1
 uvicorn
 pydantic
 psycopg[binary]

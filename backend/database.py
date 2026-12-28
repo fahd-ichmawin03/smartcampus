@@ -7,10 +7,10 @@ class DatabaseNotConfigured(Exception):
     pass
 
 
-def connect():
+def connect(*, timeout=5):
     url = os.getenv("DATABASE_URL")
     if url:
-        return psycopg.connect(url, connect_timeout=5)
+        return psycopg.connect(url, connect_timeout=timeout)
 
     names = {
         "host": "POSTGRES_HOST",
@@ -22,4 +22,4 @@ def connect():
     settings = {key: os.getenv(name) for key, name in names.items()}
     if not all(settings.values()):
         raise DatabaseNotConfigured
-    return psycopg.connect(**settings, connect_timeout=5)
+    return psycopg.connect(**settings, connect_timeout=timeout)

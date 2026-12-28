@@ -13,7 +13,7 @@ services:
   api:
     build: .
     image: ${API_IMAGE:-smartcampus:1.0}
-    command: ["sh", "-ec", "python -m backend.manage_auth init-db && exec uvicorn backend.main:app --host 0.0.0.0 --port 8080"]
+    command: ["sh", "-ec", "python -m backend.manage_auth init-db && exec uvicorn backend.main:app --no-access-log --host 0.0.0.0 --port 8080"]
     environment:
       ATTACHMENT_RETENTION_DAYS: "${ATTACHMENT_RETENTION_DAYS:-}"
       POSTGRES_HOST: db
@@ -29,7 +29,7 @@ services:
         - CMD
         - python
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/docs', timeout=3)"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=3)"
       interval: 10s
       timeout: 5s
       retries: 5
