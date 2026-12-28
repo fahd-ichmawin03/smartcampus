@@ -37,7 +37,7 @@ Avec un Prometheus déjà approuvé, découvrir les pods par le label app=smartc
 
 ## Contrôles
 
-Depuis infra/monitor exécuter promtool test rules rules-test.yml. Les cinq alertes ont passé ce contrôle sur Prometheus v3.5.0 avec deux séries de latence. Les deux tests Python contrôlent les routes, le masquage, les identifiants et la séparation des sondes. La suite de 79 tests PostgreSQL est passée. Le dashboard est fourni en JSON, sans capture revendiquée.
+Depuis infra/monitor exécuter promtool test rules rules-test.yml. Les cinq alertes ont passé ce contrôle sur Prometheus v3.5.0 avec deux séries de latence. Les deux tests Python contrôlent les routes, le masquage, les identifiants et la séparation des sondes. La suite de 79 tests PostgreSQL est passée. La [capture Grafana du 28 décembre 2026](grafana.png) montre les six panneaux pendant un contrôle isolé avec des requêtes vers /health/ready sur la révision 198dd9b. La campagne k6 a été exécutée séparément.
 
 Depuis la racine de l’agent CI, utiliser DOCKER_HOST=tcp://docker-ci:2375 et API_IMAGE pointant sur l’image testée puis bash infra/monitor/load.sh. La cible api est fixe, sur un réseau privé temporaire. Le compte étudiant synthétique est créé dans une base PostgreSQL 17 vide. Une session partagée, un GET profil, un GET administration interdit, puis une seconde de pause par itération. D’abord 1 utilisateur pendant 5 s puis 10 pendant 60 s. p95 des lectures < 500 ms, erreurs 5xx < 1 %, zéro contournement RBAC. Ce sont les critères locaux approuvés, sans engagement de service.
 

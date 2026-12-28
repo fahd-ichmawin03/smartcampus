@@ -1,0 +1,185 @@
+{
+  "code": "198dd9b1b55a86a734d5383f58af175d7c3ce48e",
+  "backend": {
+    "total": 85,
+    "skipped": 0,
+    "failed": []
+  },
+  "browser": {
+    "total": 13,
+    "skipped": 0,
+    "failed": []
+  },
+  "images": [
+    "commit=198dd9b1b55a86a734d5383f58af175d7c3ce48e",
+    "smartcampus:198dd9b1b55a sha256:aadb5f9253e8bbd7cf7bbe1243155e758c199bb25e15363a28275a7705abfa8b",
+    "smartcampus-frontend:198dd9b1b55a sha256:d5874f7534690ac31a03d406cea8187fc1a11d8228ad0b7554c2570d32d7335e"
+  ],
+  "npm": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "trivy": {
+    "trivy-smartcampus-frontend-198dd9b1b55a": [
+      {
+        "severity": "HIGH",
+        "package": "busybox",
+        "count": 3
+      },
+      {
+        "severity": "HIGH",
+        "package": "busybox-binsh",
+        "count": 3
+      },
+      {
+        "severity": "HIGH",
+        "package": "ssl_client",
+        "count": 3
+      }
+    ],
+    "trivy-smartcampus-198dd9b1b55a": [
+      {
+        "severity": "CRITICAL",
+        "package": "pillow",
+        "count": 5
+      },
+      {
+        "severity": "HIGH",
+        "package": "bsdutils",
+        "count": 4
+      },
+      {
+        "severity": "HIGH",
+        "package": "dpkg",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "libacl1",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "libblkid1",
+        "count": 4
+      },
+      {
+        "severity": "HIGH",
+        "package": "libc-bin",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "libc6",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "liblastlog2-2",
+        "count": 4
+      },
+      {
+        "severity": "HIGH",
+        "package": "libmount1",
+        "count": 4
+      },
+      {
+        "severity": "HIGH",
+        "package": "libncursesw6",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "libsmartcols1",
+        "count": 4
+      },
+      {
+        "severity": "HIGH",
+        "package": "libsqlite3-0",
+        "count": 6
+      },
+      {
+        "severity": "HIGH",
+        "package": "libsystemd0",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "libtinfo6",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "libudev1",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "libuuid1",
+        "count": 4
+      },
+      {
+        "severity": "HIGH",
+        "package": "login",
+        "count": 4
+      },
+      {
+        "severity": "HIGH",
+        "package": "mount",
+        "count": 4
+      },
+      {
+        "severity": "HIGH",
+        "package": "msgpack",
+        "count": 2
+      },
+      {
+        "severity": "HIGH",
+        "package": "ncurses-base",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "ncurses-bin",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "perl-base",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "pillow",
+        "count": 24
+      },
+      {
+        "severity": "HIGH",
+        "package": "setuptools",
+        "count": 1
+      },
+      {
+        "severity": "HIGH",
+        "package": "urllib3",
+        "count": 2
+      },
+      {
+        "severity": "HIGH",
+        "package": "util-linux",
+        "count": 4
+      }
+    ]
+  },
+  "portal": [
+    "2026-12-28T19:32:22+00:00 T01 OK · deux séries, deux alertes F03 ; 401 générique",
+    "2026-12-28T19:32:23+00:00 T02 OK · révocation 401, expiration 401, administration 403",
+    "2026-12-28T19:32:25+00:00 T03 OK · profil, publication, ordre, audience, auteur et archivage",
+    "2026-12-28T19:32:25+00:00 T04/T05 OK · historiques 5 et 3 étapes ; course HTTP 200/409 ; accès croisés 404",
+    "2026-12-28T19:32:25+00:00 T06 OK · notifications étudiants 7/2, agents 3/0 ; lecture croisée 404",
+    "OK - profil Chromium via Nginx"
+  ]
+}
