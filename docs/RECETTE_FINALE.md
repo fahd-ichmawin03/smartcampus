@@ -26,7 +26,9 @@ Les trois branches ciblent `main`. Pour voir uniquement les changements de chaqu
 | Étapes | Installation, tests PostgreSQL, image API, TP7 | Compilation React, PostgreSQL 17, Compose, Nginx, Chromium, npm audit, Trivy. TP7 rejoué séparément sur le main initial |
 | Artefacts | Log et build.xml, aucune archive de release observée | Rapports de la recette, résumés ci-dessous, images locales. Aucun push de registre ni déploiement staging |
 
-Le dernier main vérifié est f5344a17a60d74d5bebb241c66c3ab45c18cc594, 12 commits après le nº 13. Le prochain numéro Jenkins observé était 14. Ne pas attribuer ce numéro à la recette. Le job historique suit toujours main. Son API anonyme répond 403.
+Le [build Jenkins nº 14](http://localhost:8081/job/SmartCampus-Pipeline/14/) a terminé en SUCCESS sur `origin/main` au SHA `f5344a17a60d74d5bebb241c66c3ab45c18cc594`, 12 commits après le nº 13. La console confirme 76 tests en 71,602 s, la construction Docker et l’étape TP7 Terraform et Ansible. La validation Jenkins du nouveau pipeline de la PR nº 26 reste ouverte.
+
+Pour la démonstration académique sur VM Azure, Cherif a écarté la correction des alertes Trivy et la recette Kubernetes du périmètre. Le verdict du scan et les contrôles Kubernetes en attente restent consignés ci-dessous pour la livraison.
 
 ## Exécution et preuves
 
