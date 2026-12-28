@@ -4,19 +4,15 @@ Projet réalisé dans le cadre du module DevOps. Le frontend React permet de se 
 
 ## Démarrer avec Docker Compose
 
-Dans PowerShell, saisir le mot de passe PostgreSQL de manière masquée, puis démarrer les services et initialiser le schéma.
+Avec Docker Desktop démarré et `POSTGRES_PASSWORD` fourni par votre fichier local `.env` ou le terminal, une commande lance le portail React, FastAPI et PostgreSQL.
 
 ```powershell
-$dbSecret = Read-Host "Mot de passe PostgreSQL" -AsSecureString
-$env:POSTGRES_PASSWORD = [System.Net.NetworkCredential]::new('', $dbSecret).Password
 docker compose up -d --build
-docker compose exec api python -m backend.manage_auth init-db
-docker compose exec api python -m backend.manage_auth create-user personne@example.org
-Invoke-RestMethod http://localhost:8080/api/database-check
-Remove-Item Env:POSTGRES_PASSWORD
 ```
 
-`create-user` demande le mot de passe du compte deux fois, sans écho. Utiliser au moins 12 caractères. Pour toute nouvelle commande Compose, renseigner à nouveau `POSTGRES_PASSWORD` dans le terminal. Si le volume PostgreSQL existe déjà, saisir le mot de passe actuellement configuré sur le rôle. La variable d’environnement initialise uniquement un volume neuf.
+Ouvrir [SmartCampus](http://localhost:8080). Le portail, les appels `/api` et [la documentation API](http://localhost:8080/docs) partagent cette adresse. Au démarrage, l’API initialise le schéma et applique les migrations. Le volume `postgres_data` conserve les données. Pour un volume existant, utiliser le mot de passe PostgreSQL déjà configuré.
+
+Pour un premier compte, exécuter `docker compose exec api python -m backend.manage_auth create-user personne@example.org` et saisir le mot de passe du compte à l’invite. Garder les secrets dans l’environnement local. Le port publié se règle avec `PORTAL_PORT` (8080 par défaut), la destination du proxy avec `API_UPSTREAM` (par défaut `api:8080`). Les images peuvent être nommées avec `FRONTEND_IMAGE` et `API_IMAGE`.
 
 La commande `init-db` met aussi à jour une base du sprint 1. Les comptes existants reçoivent le rôle « Étudiant ». Pour un nouveau compte, `create-user` utilise ce même rôle par défaut. Pour choisir un rôle, ajouter par exemple `--role "Enseignant"`, `--role "Agent administratif"` ou `--role "Administrateur"` à la commande.
 
@@ -75,17 +71,7 @@ Après la mise à jour, exécuter `python -m backend.manage_auth init-db` sur la
 
 ## Mettre à jour une installation pour le Sprint 3
 
-Conserver le volume PostgreSQL et le mot de passe existants. Les commandes suivantes reconstruisent l’image et appliquent le schéma avant de démarrer la nouvelle API. Les migrations de `backend/migrations` s’exécutent par ordre de nom dans la transaction de `init-db`. Elles peuvent être rejouées et les types existants restent actifs.
-
-```powershell
-docker compose build api
-docker compose up -d db
-docker compose run --rm api python -m backend.manage_auth init-db
-docker compose up -d api
-npm.cmd --prefix frontend run dev
-```
-
-Les routes détaillées sont consultables sur [FastAPI](http://localhost:8080/docs). Ouvrir [le portail](http://localhost:5173) dans des sessions distinctes pour vérifier les droits.
+Conserver le volume PostgreSQL et son mot de passe puis relancer `docker compose up -d --build`. Les migrations de `backend/migrations` s’exécutent par ordre de nom dans la transaction de `init-db`. Ouvrir [le portail](http://localhost:8080) dans des sessions distinctes pour vérifier les droits.
 
 | Espace | Opérations |
 | --- | --- |
@@ -121,16 +107,43 @@ Remove-Variable dbSecret
 
 ```powershell
 minikube image build -t smartcampus:1.0 .
+minikube image build -t smartcampus-frontend:1.0 ./frontend
 kubectl --context minikube apply -f k8s/
 kubectl --context minikube rollout status deployment/smartcampus-postgres
 kubectl --context minikube rollout restart deployment/smartcampus
 kubectl --context minikube rollout status deployment/smartcampus
-kubectl --context minikube exec deployment/smartcampus -- python -m backend.manage_auth init-db
+kubectl --context minikube rollout restart deployment/smartcampus-frontend
+kubectl --context minikube rollout status deployment/smartcampus-frontend
 kubectl --context minikube exec -it deployment/smartcampus -- python -m backend.manage_auth create-user personne@example.org
-kubectl --context minikube port-forward service/smartcampus 8080:80
+kubectl --context minikube port-forward service/smartcampus-frontend 8080:80
 ```
 
-Le schéma s’initialise une seule fois pour la base partagée. Les services peuvent également utiliser une chaîne de connexion `DATABASE_URL` fournie par leur environnement.
+Ouvrir [le portail](http://localhost:8080). Le service frontend est interne au cluster. Nginx relaie les appels vers le service FastAPI du même namespace. Le déploiement API conserve ses trois répliques et PostgreSQL son volume persistant. Sur un cluster avec un autre domaine DNS, adapter `API_UPSTREAM` dans le Deployment frontend. Pour une exposition publique, placer un Ingress HTTPS devant le seul service frontend, avec le nom DNS et le secret TLS de l’environnement.
+
+### Livraison et retour arrière
+
+Utiliser un tag distinct par version pour conserver les images précédentes dans le registre ou dans Minikube. Après avoir chargé le nouveau tag, appliquer la mise à jour et attendre sa disponibilité.
+
+```powershell
+kubectl --context minikube set image deployment/smartcampus-frontend frontend=smartcampus-frontend:<nouveau-tag>
+kubectl --context minikube rollout status deployment/smartcampus-frontend
+```
+
+Depuis le portail publié, exécuter le smoke test avec Python, Playwright, Chromium et les variables locales `SMOKE_EMAIL` et `SMOKE_PASSWORD` d’un compte de recette. Le test ouvre un lien direct, se connecte et recharge le profil via le proxy.
+
+```powershell
+python tests/ui/portal_smoke.py http://localhost:8080
+```
+
+Pour reproduire la recette complète dans un namespace temporaire avec les images chargées dans Minikube, lancer `python tests/acceptance_portal.py --api-image smartcampus:1.0 --frontend-image smartcampus-frontend:1.0`. Le script crée son compte de test, vérifie la disponibilité du portail pendant une révision défectueuse, exécute le rollback et relit le profil après remplacement du pod PostgreSQL.
+
+Pour restaurer la révision frontend précédente puis vérifier à nouveau le portail, exécuter les commandes suivantes. Si le port-forward s’arrête pendant le remplacement de son pod, le relancer.
+
+```powershell
+kubectl --context minikube rollout undo deployment/smartcampus-frontend
+kubectl --context minikube rollout status deployment/smartcampus-frontend
+python tests/ui/portal_smoke.py http://localhost:8080
+```
 
 ## Exécuter les tests
 

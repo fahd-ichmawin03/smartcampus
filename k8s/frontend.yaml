@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smartcampus-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smartcampus-frontend
+  template:
+    metadata:
+      labels:
+        app: smartcampus-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: smartcampus-frontend:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: API_UPSTREAM
+              value: smartcampus.$(POD_NAMESPACE).svc.cluster.local:80
+          readinessProbe:
+            httpGet:
+              path: /api/database-check
+              port: http
+            timeoutSeconds: 6
+          livenessProbe:
+            httpGet:
+              path: /index.html
+              port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: smartcampus-frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: smartcampus-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
