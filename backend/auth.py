@@ -99,10 +99,11 @@ def login(user: UserLogin, response: Response):
                 (email,),
             ).fetchone()
             matches = password_matches(user.password, account[1] if account else DUMMY_HASH)
-            authenticated = account is not None and account[2] and matches
+            active = account is not None and account[2]
+            authenticated = active and matches
             db.execute(
                 "UPDATE auth_login_attempts SET failures = %s WHERE email = %s",
-                (0 if authenticated else failures + 1, email),
+                (failures + 1 if active and not matches else 0, email),
             )
             if authenticated:
                 token = secrets.token_urlsafe(32)
@@ -111,7 +112,7 @@ def login(user: UserLogin, response: Response):
                        VALUES (%s, %s, now() + %s * interval '1 second')""",
                     (token_digest(token), account[0], SESSION_SECONDS),
                 )
-            elif failures == 2:
+            elif active and failures == 2:
                 db.execute(
                     """INSERT INTO auth_security_events (email, event_type)
                        VALUES (%s, 'three_consecutive_login_failures')""",

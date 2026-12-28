@@ -172,3 +172,19 @@ Après `python -m backend.manage_auth init-db`, ouvrir **Catalogue des services*
 Créer une catégorie puis ajouter un type, ou ouvrir un type existant pour modifier son nom, sa catégorie, son délai cible et son ouverture aux dépôts. Le code reste stable. Le délai cible est exprimé en jours calendaires entiers, de 1 à 365. Un type inactif disparaît du formulaire étudiant et l’API bloque les nouveaux dépôts, y compris avec pièces jointes. Les agents déjà habilités peuvent terminer les dossiers en cours. Le lien **Gérer les habilitations des agents** ouvre la gestion des comptes existante.
 
 **Suivi des demandes** et **Exporter en CSV** présentent les volumes par type et par statut, tous dossiers confondus. Un type sans dossier affiche zéro. Le CSV utilise UTF-8 et le séparateur point-virgule. Le catalogue exige le rôle administrateur. Le traitement individuel exige le rôle agent et une habilitation pour le type concerné.
+
+
+## Recette de continuité (SCRUM-40)
+
+Depuis la racine du dépôt, avec Python 3, Docker Desktop et le profil Minikube local démarrés, construire une image de la révision à vérifier. Utiliser un tag propre à cette révision.
+
+```powershell
+$tag = "smartcampus:recette-$(git rev-parse --short HEAD)"
+docker build -t $tag .
+minikube -p minikube image load $tag
+python tests/acceptance_cluster.py --image $tag
+```
+
+La commande crée un namespace temporaire et applique les manifests du dépôt avec trois répliques API et sa propre instance PostgreSQL. Elle exécute T01 à T06 sur deux pods distincts, supprime un pod API puis relit le dossier et sa session sur le pod de remplacement. Elle crée ensuite une archive PostgreSQL au format personnalisé avec `pg_dump -Fc`, la restaure avec `pg_restore --single-transaction --exit-on-error` dans la base vide `recette_restore` et compare toutes les colonnes des huit lignes d’historique avec la source. Le namespace et son volume de test sont supprimés à la fin. Les traces horodatées et le code de sortie permettent de consigner le résultat dans le [PV de recette](rapports/SCRUM-40-recette.md).
+
+Pour le parcours navigateur de connexion, compiler le frontend puis exécuter `python tests/ui/session_browser.py -v` dans l’environnement de tests avec Playwright, Chromium et `TEST_DATABASE_URL`.
