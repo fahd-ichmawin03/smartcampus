@@ -7,6 +7,7 @@ COPY src ./src
 RUN npm run build
 
 FROM nginx:alpine
+RUN apk upgrade --no-cache
 ENV API_UPSTREAM=api:8080 NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist/ /usr/share/nginx/html/
