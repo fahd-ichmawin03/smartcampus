@@ -45,11 +45,27 @@ jobs:
           for image in smartcampus smartcampus-frontend; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.69.3 image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress "$image:$GITHUB_SHA"
           done
+  verify-azure:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Verify VM-scoped OIDC (read only)
+        env:
+          RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+          VM: ${{ vars.AZURE_VM_NAME }}
+        run: az vm show --resource-group "$RG" --name "$VM" --query provisioningState -o tsv
   deploy:
-    needs: validate
+    needs: [validate, verify-azure]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AZURE_CD_ENABLED == 'true'
     runs-on: ubuntu-latest
-    environment: azure-staging
     permissions:
       contents: read
       id-token: write
@@ -64,9 +80,9 @@ jobs:
           RG: ${{ vars.AZURE_RESOURCE_GROUP }}
           VM: ${{ vars.AZURE_VM_NAME }}
         run: |
-          set -eu
+          set -euo pipefail
           [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
-          printf 'set -eu\nSHA=%s\n' "$GITHUB_SHA" > deploy.sh
+          printf '#!/bin/bash\nset -euo pipefail\nSHA=%s\n' "$GITHUB_SHA" > deploy.sh
           cat >> deploy.sh <<'REMOTE'
           cd /opt/smartcampus
           exec 9>deploy.lock
@@ -82,9 +98,23 @@ jobs:
           for image in "$API_IMAGE" "$FRONTEND_IMAGE"; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v smartcampus-trivy-cache:/root/.cache/trivy aquasec/trivy:0.69.3 image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress "$image"
           done
-          docker compose --env-file .env -p smartcampus-staging -f source/compose.yaml up -d --no-build --wait --wait-timeout 180
-          curl -fsS http://127.0.0.1:8080/api/database-check >/dev/null
-          curl -fsS http://127.0.0.1:8080/ >/dev/null
+          export SC_SI_DEMO=1
+          compose() { docker compose --env-file .env -p smartcampus-staging -f source/compose.yaml "$@"; }
+          umask 077
+          mkdir -p backups
+          backup="backups/pre-$SHA-$(date +%s).dump"
+          compose exec -T db pg_dump -U smartcampus -d smartcampus -Fc > "$backup"
+          test -s "$backup"
+          PREV_API=$(docker inspect -f '{{.Config.Image}}' "$(compose ps -q api)")
+          PREV_FRONT=$(docker inspect -f '{{.Config.Image}}' "$(compose ps -q frontend)")
+          if ! (compose up -d --no-build --wait --wait-timeout 180 &&
+                curl -fsS http://127.0.0.1:8080/api/database-check >/dev/null &&
+                curl -fsS http://127.0.0.1:8080/ >/dev/null); then
+            echo 'Deployment failed; restoring previous images. Database backup retained.'
+            export API_IMAGE="$PREV_API" FRONTEND_IMAGE="$PREV_FRONT"
+            compose up -d --no-build --wait --wait-timeout 180
+            exit 1
+          fi
           echo SMARTCAMPUS_DEPLOY_OK
           REMOTE
           az vm run-command invoke --resource-group "$RG" --name "$VM" --command-id RunShellScript --scripts @deploy.sh --query 'value[].message' -o tsv | tee execution.log
