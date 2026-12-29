@@ -1,5 +1,11 @@
 # SmartCampus
 
+[Démo SI et prérequis institutionnels](docs/SCRUM-44/README.md)
+
+[Mesures et charge de recette](docs/SCRUM-43/README.md)
+
+[CI, recette et livraison staging](docs/SCRUM-42/README.md) · [Audit Jenkins nº 13](docs/SCRUM-42/audit-jenkins.md)
+
 Projet réalisé dans le cadre du module DevOps. Le frontend React permet de se connecter à l’espace privé. Le backend FastAPI expose la documentation interactive sur `/docs`.
 
 ## Démarrer avec Docker Compose

@@ -1,5 +1,7 @@
 server {
     listen 8080;
+    access_log off;
+    location = /metrics { return 404; }
     server_name _;
     root /usr/share/nginx/html;
     resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;

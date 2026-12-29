@@ -1,0 +1,41 @@
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'up{job="campus",instance="replica1"}'
+        values: '0x12'
+      - series: 'campus_requests_total{route="/health/ready",status="5xx"}'
+        values: '0+1x12'
+      - series: 'process_start_time_seconds{job="campus"}'
+        values: '100 100 200x10'
+      - series: 'campus_seconds_bucket{method="GET",le="0.5",instance="a"}'
+        values: '0+1x12'
+      - series: 'campus_seconds_bucket{method="GET",le="1",instance="a"}'
+        values: '0+1x12'
+      - series: 'campus_seconds_bucket{method="GET",le="+Inf",instance="a"}'
+        values: '0+1x12'
+      - series: 'campus_seconds_bucket{method="GET",le="0.5",instance="b"}'
+        values: '0x12'
+      - series: 'campus_seconds_bucket{method="GET",le="1",instance="b"}'
+        values: '0+1x12'
+      - series: 'campus_seconds_bucket{method="GET",le="+Inf",instance="b"}'
+        values: '0+1x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ApiDown
+        exp_alerts:
+          - exp_labels: {job: campus, instance: replica1}
+      - eval_time: 2m
+        alertname: DatabaseUnavailable
+        exp_alerts: [{}]
+      - eval_time: 2m
+        alertname: Errors
+        exp_alerts: [{}]
+      - eval_time: 2m
+        alertname: SlowReads
+        exp_alerts: [{}]
+      - eval_time: 2m
+        alertname: Restart
+        exp_alerts:
+          - exp_labels: {job: campus}

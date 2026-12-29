@@ -4,6 +4,8 @@
 !package-lock.json
 !index.html
 !vite.config.js
+!test/
+!test/**
 !src/
 !src/**
 !default.conf.template

@@ -4,7 +4,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY index.html vite.config.js ./
 COPY src ./src
-RUN npm run build
+COPY test ./test
+RUN npm test && npm run build
 
 FROM nginx:alpine
 RUN apk upgrade --no-cache
