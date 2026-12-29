@@ -1,0 +1,121 @@
+name: SmartCampus Azure CI-CD
+on:
+  push:
+    branches: [main, feature/azure-cd-demo]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: smartcampus-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          pip install -r backend/requirements-test.txt
+          python -m compileall -q backend
+          python -m unittest discover -s tests -v
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:ci-only-password@127.0.0.1:5432/postgres
+      - name: Build both images
+        run: |
+          docker build --pull -t smartcampus:${GITHUB_SHA} .
+          docker build --pull -t smartcampus-frontend:${GITHUB_SHA} frontend
+      - name: Trivy security gate
+        run: |
+          set -eu
+          for image in smartcampus smartcampus-frontend; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.69.3 image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress "$image:$GITHUB_SHA"
+          done
+  verify-azure:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Verify VM-scoped OIDC (read only)
+        env:
+          RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+          VM: ${{ vars.AZURE_VM_NAME }}
+        run: az vm show --resource-group "$RG" --name "$VM" --query provisioningState -o tsv
+  deploy:
+    needs: [validate, verify-azure]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AZURE_CD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy exact tested revision via Azure Run Command
+        env:
+          RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+          VM: ${{ vars.AZURE_VM_NAME }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          printf '#!/bin/bash\nset -euo pipefail\nSHA=%s\n' "$GITHUB_SHA" > deploy.sh
+          cat >> deploy.sh <<'REMOTE'
+          cd /opt/smartcampus
+          exec 9>deploy.lock
+          flock -n 9
+          test -s .env
+          test -d source/.git
+          git -C source fetch origin main
+          git -C source checkout --detach "$SHA"
+          export API_IMAGE=smartcampus:$SHA
+          export FRONTEND_IMAGE=smartcampus-frontend:$SHA
+          docker build --pull -t "$API_IMAGE" source
+          docker build --pull -t "$FRONTEND_IMAGE" source/frontend
+          for image in "$API_IMAGE" "$FRONTEND_IMAGE"; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v smartcampus-trivy-cache:/root/.cache/trivy aquasec/trivy:0.69.3 image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress "$image"
+          done
+          export SC_SI_DEMO=1
+          compose() { docker compose --env-file .env -p smartcampus-staging -f source/compose.yaml "$@"; }
+          umask 077
+          mkdir -p backups
+          backup="backups/pre-$SHA-$(date +%s).dump"
+          compose exec -T db pg_dump -U smartcampus -d smartcampus -Fc > "$backup"
+          test -s "$backup"
+          PREV_API=$(docker inspect -f '{{.Config.Image}}' "$(compose ps -q api)")
+          PREV_FRONT=$(docker inspect -f '{{.Config.Image}}' "$(compose ps -q frontend)")
+          if ! (compose up -d --no-build --wait --wait-timeout 180 &&
+                curl -fsS http://127.0.0.1:8080/api/database-check >/dev/null &&
+                curl -fsS http://127.0.0.1:8080/ >/dev/null); then
+            echo 'Deployment failed; restoring previous images. Database backup retained.'
+            export API_IMAGE="$PREV_API" FRONTEND_IMAGE="$PREV_FRONT"
+            compose up -d --no-build --wait --wait-timeout 180
+            exit 1
+          fi
+          echo SMARTCAMPUS_DEPLOY_OK
+          REMOTE
+          az vm run-command invoke --resource-group "$RG" --name "$VM" --command-id RunShellScript --scripts @deploy.sh --query 'value[].message' -o tsv | tee execution.log
+          grep -q SMARTCAMPUS_DEPLOY_OK execution.log
