@@ -90,7 +90,7 @@ def record(db, booking, actor):
 @router.post("/bookings", status_code=201)
 def request_booking(form: Booking, token: Session):
     with transaction(token) as (db, user):
-        room = db.execute("SELECT capacity FROM rooms WHERE id = %s FOR SHARE", (form.room_id,)).fetchone()
+        room = db.execute("SELECT capacity FROM rooms WHERE id = %s FOR NO KEY UPDATE", (form.room_id,)).fetchone()
         if not room:
             raise HTTPException(404, "Salle introuvable.")
         if form.attendees > room["capacity"]:
